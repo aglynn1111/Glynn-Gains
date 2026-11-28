@@ -1,6 +1,6 @@
 // App state, persistence (IndexedDB) and domain operations.
 import { BUILTIN_EXERCISES, slug } from './data/exercises.js';
-import { DEFAULT_TEMPLATES } from './data/templates.js';
+import { DEFAULT_TEMPLATES, V1_PREFILLED } from './data/templates.js';
 import { nextWeights, fill, recordKey } from './logic/progression.js';
 
 const DB_NAME = 'glynn-gains';
@@ -14,12 +14,13 @@ function defaultState() {
   const templates = {};
   for (const tpl of DEFAULT_TEMPLATES) templates[tpl.id] = { ...structuredClone(tpl), updatedAt: t };
   return {
-    version: 1,
+    version: 2,
     settings: {
       updatedAt: t,
-      rotation: { primary: 3, secondaryMin: 6, secondaryMax: 7, tertiaryMin: 7, tertiaryMax: 8 },
+      rotation: { primary: 3, secondaryMin: 4, secondaryMax: 4, tertiaryMin: 5, tertiaryMax: 5 },
       rest: { primary: 180, secondary: 120, tertiary: 90 },
-      lastUpperFocus: 'shoulders',
+      lastUpperFocus: 'chest',
+      nextSession: 'shoulders', // 'shoulders' | 'chest' | 'lower'
       strengthIncrement: 2.5,
       showE1rm: true,
     },
@@ -79,6 +80,7 @@ export async function load() {
     console.warn('IndexedDB unavailable, using memory only', e);
   }
   state = saved ? migrate(saved) : defaultState();
+  if (needsSave) { needsSave = false; persist(); }
   return state;
 }
 
@@ -88,8 +90,41 @@ function migrate(s) {
   s.exercises ||= {};
   s.templates ||= d.templates;
   s.sessions ||= {};
+  if ((s.version || 1) < 2) upgradeToV2(s);
   return s;
 }
+
+/**
+ * Version 2: the user chooses every exercise. Clear the exercises that
+ * version 1 pre-filled (leaving any the user picked), drop rotation
+ * suggestion lists, and set cycles to 3 / 6 / 6 sessions.
+ */
+function upgradeToV2(s) {
+  const t = now();
+  const groups = {};
+  for (const tpl of DEFAULT_TEMPLATES) for (const sl of tpl.slots) groups[sl.id] = sl.group;
+  for (const tpl of Object.values(s.templates)) {
+    for (const sl of tpl.slots || []) {
+      if (V1_PREFILLED[sl.id] && sl.exerciseId === V1_PREFILLED[sl.id]) {
+        sl.exerciseId = null;
+        sl.used = 0;
+      }
+      delete sl.pool;
+      sl.group ||= groups[sl.id] || builtinById[sl.exerciseId]?.group || s.exercises[sl.exerciseId]?.group || 'chest';
+    }
+    tpl.updatedAt = t;
+  }
+  const r = s.settings.rotation;
+  if (r.secondaryMin === 6 && r.secondaryMax === 7 && r.tertiaryMin === 7 && r.tertiaryMax === 8) {
+    s.settings.rotation = { primary: r.primary, secondaryMin: 4, secondaryMax: 4, tertiaryMin: 5, tertiaryMax: 5 };
+  }
+  s.settings.nextSession ||= 'shoulders';
+  if (s.settings.nextSession === 'shoulders') s.settings.lastUpperFocus = 'chest';
+  s.settings.updatedAt = t;
+  s.version = 2;
+  needsSave = true;
+}
+let needsSave = false;
 
 /** Mutate state with fn(draft), then persist and notify. */
 export function update(fn) {
@@ -218,7 +253,26 @@ function makeEntry(slot, exerciseId) {
 }
 
 /** Which template an upper session should use. focus: chest | shoulders | back */
+/** The next session in the rotation: 'shoulders' | 'chest' | 'lower'. */
+export function nextSession() {
+  const st = state.settings;
+  return st.nextSession || (st.lastUpperFocus === 'chest' ? 'shoulders' : 'chest');
+}
+
+/** Choose the next session; the rotation carries on from it. */
+export function setNextSession(next) {
+  update((s) => {
+    s.settings.nextSession = next;
+    if (next === 'chest') s.settings.lastUpperFocus = 'shoulders';
+    if (next === 'shoulders') s.settings.lastUpperFocus = 'chest';
+    s.settings.updatedAt = now();
+  });
+}
+
+/** Focus for the next upper session. */
 export function suggestedUpperFocus() {
+  const n = nextSession();
+  if (n === 'chest' || n === 'shoulders') return n;
   return state.settings.lastUpperFocus === 'chest' ? 'shoulders' : 'chest';
 }
 
@@ -240,7 +294,7 @@ export function startSession(templateId, slotOverrides = {}) {
         live.used = 0;
       }
       if (o.resetCycle) live.used = 0;
-      for (const k of ['sets', 'repMin', 'repMax', 'rpe']) if (o[k] !== undefined) live[k] = o[k];
+      for (const k of ['sets', 'repMin', 'repMax', 'rpe', 'method']) if (o[k] !== undefined) live[k] = o[k];
     }
     const t = s.templates[templateId];
     t.updatedAt = now();
@@ -303,11 +357,15 @@ export function finishSession(sessionId) {
         if (slot && slot.exerciseId === e.exerciseId) slot.used = (slot.used || 0) + 1;
       }
       t.updatedAt = now();
-      if (ses.kind === 'upper' && (ses.focus === 'chest' || ses.focus === 'shoulders')) {
-        s.settings.lastUpperFocus = ses.focus;
-        s.settings.updatedAt = now();
-      }
     }
+    // Rotation: upper (shoulders) -> lower -> upper (chest) -> lower -> ...
+    if (ses.kind === 'upper') {
+      if (ses.focus === 'chest' || ses.focus === 'shoulders') s.settings.lastUpperFocus = ses.focus;
+      s.settings.nextSession = 'lower';
+    } else if (ses.kind === 'lower') {
+      s.settings.nextSession = s.settings.lastUpperFocus === 'chest' ? 'shoulders' : 'chest';
+    }
+    s.settings.updatedAt = now();
     if (s.activeSessionId === sessionId) s.activeSessionId = null;
   });
 }
@@ -333,24 +391,6 @@ export function rotationStatus(slot) {
   const { min, max } = intervalFor(slot);
   const used = slot.used || 0;
   return { used, min, max, left: Math.max(0, min - used), due: used >= min };
-}
-
-/** Suggest the next exercise for a slot: next in its pool, else least recently used in the group. */
-export function suggestRotation(slot) {
-  const pool = (slot.pool || []).filter((id) => getExercise(id));
-  if (pool.length) {
-    const i = pool.indexOf(slot.exerciseId);
-    return pool[(i + 1) % pool.length];
-  }
-  const current = getExercise(slot.exerciseId);
-  const group = current?.group || slot.group;
-  const lastUsed = {};
-  for (const ses of finishedSessions()) for (const e of ses.entries) if (!(e.exerciseId in lastUsed)) lastUsed[e.exerciseId] = ses.startedAt;
-  const candidates = allExercises().filter((e) => e.group === group && e.id !== slot.exerciseId && (!current || e.equipment !== 'bodyweight' || current.equipment === 'bodyweight' || slot.role !== 'primary'));
-  const samePattern = candidates.filter((e) => current && e.pattern === current.pattern);
-  const list = samePattern.length ? samePattern : candidates;
-  list.sort((a, b) => (lastUsed[a.id] || 0) - (lastUsed[b.id] || 0) || (a.parent ? 1 : 0) - (b.parent ? 1 : 0));
-  return list[0]?.id || slot.exerciseId;
 }
 
 /** Method lock: a secondary/tertiary method cannot change mid-cycle (SPEC 5.4). */

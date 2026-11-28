@@ -2,6 +2,7 @@
 import { html, useState, useStore, go, TopBar, Icon, ExImage, ExercisePicker, Sheet, cap, toast } from '../ui.js';
 import { getState, update, getExercise, rotationStatus, methodLocked, uid, intervalFor } from '../store.js';
 import { METHODS, fmtRpe } from '../logic/progression.js';
+import { GROUPS } from '../data/exercises.js';
 
 export function Programme() {
   const s = useStore();
@@ -11,15 +12,15 @@ export function Programme() {
   const r = s.settings.rotation;
   return html`<div><${TopBar} title="Programme" />
     <div class="card"><h3>Rotation</h3>
-      <small>Primary every ${r.primary} sessions of that focus · secondary every ${r.secondaryMin}–${r.secondaryMax} · tertiary every ${r.tertiaryMin}–${r.tertiaryMax}</small>
+      <small>You choose every exercise. Primary lifts change every ${r.primary} sessions of that focus, secondary every ${r.secondaryMin}, tertiary every ${r.tertiaryMin}.</small>
       <div><a href="#/settings" style="font-size:13px">Change intervals</a></div></div>
     ${tpls.map((t) => html`<div class="card" style="cursor:pointer" onClick=${() => go('/programme/' + t.id)}>
       <div class="row between"><h2 style="margin:0">${t.name}</h2><span class="chip">${cap(t.kind)}</span></div>
       ${t.slots.map((sl) => {
         const rs = rotationStatus(sl);
         return html`<div class="row between" style="font-size:13px;margin-top:4px">
-          <span class="ellipsis grow">${sl.role === 'primary' ? html`<b class="target">${getExercise(sl.exerciseId)?.name}</b>` : getExercise(sl.exerciseId)?.name}</span>
-          <span class=${rs.due ? 'due' : 'muted'}>${rs.due ? 'rotate now' : `changes in ${rs.left}`}</span></div>`;
+          <span class="ellipsis grow">${!sl.exerciseId ? html`<span class="muted">${sl.label}: not chosen</span>` : sl.role === 'primary' ? html`<b class="target">${getExercise(sl.exerciseId)?.name}</b>` : getExercise(sl.exerciseId)?.name}</span>
+          <span class=${rs.due && sl.exerciseId ? 'due' : 'muted'}>${!sl.exerciseId ? '' : rs.due ? 'change now' : `changes in ${rs.left}`}</span></div>`;
       })}
     </div>`)}
     <button class="btn block" onClick=${() => {
@@ -54,21 +55,21 @@ export function TemplateEditor({ id }) {
       return html`<div class=${'card ' + (sl.role === 'primary' ? 'gold' : '')}>
         <div class="row between"><small>${i + 1}. ${sl.label}</small><span class=${'chip ' + (sl.role === 'primary' ? 'gold' : '')}>${cap(sl.role)}</span></div>
         <div class="ex-head" style="margin-top:6px"><${ExImage} ex=${ex} />
-          <div class="grow"><div class="ex-name">${ex?.name || 'No exercise'}</div>
+          <div class="grow"><div class="ex-name">${ex?.name || html`<span class="muted">Not chosen yet</span>`}</div>
           <div class="target">${METHODS[sl.method].label} · ${sl.sets} × ${sl.repMin === sl.repMax ? sl.repMax : `${sl.repMin}–${sl.repMax}`}${sl.rpe ? ` @ RPE ${fmtRpe(sl.rpe)}` : ''}</div>
-          <small class=${rs.due ? 'due' : 'muted'}>${rs.used} of ${rs.min}${rs.max !== rs.min ? '–' + rs.max : ''} sessions${rs.due ? ': rotation due' : ` · changes in ${rs.left}`}</small></div>
+          <small class=${rs.due ? 'due' : 'muted'}>${rs.used} of ${rs.min} sessions${rs.due ? ': time to change' : ` · changes in ${rs.left}`}</small></div>
         </div>
         <div class="row wrap" style="margin-top:8px">
           <button class="btn sm" onClick=${() => setEditSlot(sl.id)}><${Icon} name="edit" size="16" /> Edit</button>
-          <button class="btn sm" onClick=${() => setPicking(sl.id)}><${Icon} name="swap" size="16" /> Exercise</button>
+          <button class="btn sm" onClick=${() => setPicking(sl.id)}><${Icon} name="swap" size="16" /> ${sl.exerciseId ? 'Change exercise' : 'Choose exercise'}</button>
           <button class="btn sm icon" aria-label="Move up" disabled=${i === 0} onClick=${() => move(i, -1)}><${Icon} name="up" size="16" /></button>
           <button class="btn sm icon" aria-label="Move down" disabled=${i === t.slots.length - 1} onClick=${() => move(i, 1)}><${Icon} name="down" size="16" /></button>
         </div>
       </div>`;
     })}
-    <button class="btn block" onClick=${() => upd((x) => x.slots.push({ id: uid(), label: 'New exercise', role: 'secondary', method: 'double', sets: 2, repMin: 8, repMax: 12, rpe: '9-9.5', exerciseId: null, used: 0, pool: [] }))}>
+    <button class="btn block" onClick=${() => upd((x) => x.slots.push({ id: uid(), label: 'New exercise', role: 'secondary', group: 'chest', method: 'double', sets: 2, repMin: 8, repMax: 12, rpe: '9-9.5', exerciseId: null, used: 0 }))}>
       <${Icon} name="plus" /> Add exercise slot</button>
-    ${picking && html`<${ExercisePicker} onClose=${() => setPicking(null)} onPick=${(exId) => {
+    ${picking && html`<${ExercisePicker} initialGroup=${(() => { const sl = t.slots.find((y) => y.id === picking); return getExercise(sl?.exerciseId)?.group || sl?.group || ''; })()} onClose=${() => setPicking(null)} onPick=${(exId) => {
       upd((x) => { const sl = x.slots.find((y) => y.id === picking); if (sl.exerciseId !== exId) { sl.exerciseId = exId; sl.used = 0; } });
       setPicking(null);
     }} />`}
@@ -81,7 +82,6 @@ function SlotEditor({ tplId, slotId, onClose }) {
   const t = s.templates[tplId];
   const sl = t.slots.find((x) => x.id === slotId);
   const [unlock, setUnlock] = useState(false);
-  const [addPool, setAddPool] = useState(false);
   if (!sl) return null;
   const upd = (fn) => update((st) => { fn(st.templates[tplId].slots.find((x) => x.id === slotId)); st.templates[tplId].updatedAt = Date.now(); });
   const locked = methodLocked(sl) && !unlock;
@@ -89,7 +89,10 @@ function SlotEditor({ tplId, slotId, onClose }) {
   const iv = intervalFor(sl);
   const methods = sl.role === 'primary' ? ['strength', 'manual'] : ['double', 'triple', 'manual'];
   return html`<${Sheet} title="Edit slot" onClose=${onClose}><div class="stack">
-    <label class="field"><span>Label</span><input value=${sl.label} onInput=${(e) => upd((x) => { x.label = e.target.value; })} /></label>
+    <div class="grid2">
+      <label class="field"><span>Label</span><input value=${sl.label} onInput=${(e) => upd((x) => { x.label = e.target.value; })} /></label>
+      <label class="field"><span>Muscle group</span><select value=${sl.group || ''} onChange=${(e) => upd((x) => { x.group = e.target.value; })}>${GROUPS.map((g) => html`<option value=${g}>${cap(g)}</option>`)}</select></label>
+    </div>
     <div><small>Category</small><div class="row wrap" style="margin-top:6px">${['primary', 'secondary', 'tertiary'].map((r) => html`
       <button class=${'btn sm ' + (sl.role === r ? 'selected' : '')} onClick=${() => upd((x) => {
         x.role = r;
@@ -110,17 +113,10 @@ function SlotEditor({ tplId, slotId, onClose }) {
     </div>
     <div class="grid2">
       <label class="field"><span>Rest (seconds)</span><input type="number" placeholder=${s.settings.rest[sl.role]} value=${sl.rest || ''} onInput=${(e) => upd((x) => { x.rest = Number(e.target.value) || null; })} /></label>
-      <label class="field"><span>Rotate every (sessions)</span><input type="number" placeholder=${iv.min === iv.max ? iv.min : `${iv.min}–${iv.max}`} value=${sl.interval || ''} onInput=${(e) => upd((x) => { x.interval = Number(e.target.value) || null; })} /></label>
+      <label class="field"><span>Rotate every (sessions)</span><input type="number" placeholder=${iv.min} value=${sl.interval || ''} onInput=${(e) => upd((x) => { x.interval = Number(e.target.value) || null; })} /></label>
     </div>
     <div class="row between"><small>Sessions done this cycle: <b>${sl.used || 0}</b></small>
       <button class="btn sm ghost" onClick=${() => upd((x) => { x.used = 0; })}>Restart cycle</button></div>
-
-    <div><div class="row between"><small>Rotation order (the app suggests these in turn)</small>
-      <button class="btn sm" onClick=${() => setAddPool(true)}><${Icon} name="plus" size="16" /> Add</button></div>
-      ${(sl.pool || []).length === 0 && html`<small class="muted">Empty: the app suggests the least recently used exercise for this muscle group.</small>`}
-      ${(sl.pool || []).map((pid, i) => html`<div class="row" style="margin-top:4px"><span class="grow ellipsis">${i + 1}. ${getExercise(pid)?.name}${pid === sl.exerciseId ? ' (current)' : ''}</span>
-        <button class="btn sm icon ghost" aria-label="Remove" onClick=${() => upd((x) => { x.pool.splice(i, 1); })}><${Icon} name="x" size="16" /></button></div>`)}
-    </div>
 
     <hr />
     <div class="row between">
@@ -129,7 +125,5 @@ function SlotEditor({ tplId, slotId, onClose }) {
         if (confirm('Change the progression method mid-cycle? Normally the method stays the same until this exercise rotates.')) setUnlock(true);
       }}>Advanced: change method mid-cycle</button>`}
     </div>
-    ${addPool && html`<${ExercisePicker} initialGroup=${getExercise(sl.exerciseId)?.group || ''} onClose=${() => setAddPool(false)}
-      onPick=${(pid) => { upd((x) => { x.pool ||= []; if (!x.pool.includes(pid)) x.pool.push(pid); }); setAddPool(false); }} />`}
   </div></${Sheet}>`;
 }

@@ -1,6 +1,6 @@
 # Glynn Gains: Specification
 
-Version 0.2, 28 November 2026. Based on the original spec (v0.1) plus the owner's decisions in conversation. Where the two differ, this version wins.
+Version 0.3, 28 November 2026. Based on the original spec (v0.1) plus the owner's decisions in conversation. Where the two differ, this version wins.
 
 ## 0. Requirement statement
 
@@ -58,12 +58,14 @@ It is modelled on Hevy, with these differences:
 
 ### 4.1 Starting a session
 - There is no fixed weekly schedule and no sessions are tied to days.
-- The user taps **Start new session**, then chooses **Upper** or **Lower**.
-- Typical week: 2 upper and 2 lower sessions, in whatever order the user chooses.
+- Sessions follow a rotation: **Upper (shoulder focus) → Lower → Upper (chest focus) → Lower → …** A back-led upper session is followed by Lower and does not change the chest/shoulder alternation.
+- The home screen shows the **Next session** (Upper: Shoulders, Lower, or Upper: Chest). The user can change it at any time, and the rotation carries on from whatever they choose. **Start new session** starts it, and *Something else* allows any other session.
+- Typical week: 2 upper and 2 lower sessions.
 - The app works out the session's content from what was done last time (Sections 4.2 and 4.3).
 
 ### 4.2 Upper sessions
-- Upper sessions alternate their **focus** between **chest** and **shoulders**. If the last upper session was shoulder-focused, the next one is chest-focused, and so on. The user can override the suggested focus.
+- Upper sessions alternate their **focus** between **chest** and **shoulders**. If the last upper session was shoulder-focused, the next one is chest-focused, and so on.
+- The user chooses which session comes next on the home screen (Section 4.1).
 - The first exercise is always the **primary strength lift** for that focus, for example bench press on chest days or overhead press on shoulder days.
 - After the primary lift, exercises interleave the focus muscle with back and the other pressing muscle:
   - **Chest-focused:** chest (primary) → back → shoulders → back → chest → back → tertiary (for example, lateral raises)
@@ -159,12 +161,15 @@ Rotation sets how often exercises change, so the same movements are not overused
 - **Primary** exercises change every **3 sessions of that focus**.
   - Upper: the chest primary rotates after 3 chest-focused sessions; the shoulder primary rotates after 3 shoulder-focused sessions.
   - Lower: the quad primary rotates after 3 lower sessions.
-- **Secondary** exercises change every **6 to 7 sessions**.
-- **Tertiary** exercises change every **7 to 8 sessions**.
+- **Secondary** exercises change every **4 sessions** of that focus.
+- **Tertiary** exercises change every **5 sessions** of that focus.
+- Each slot counts only the sessions of its own template. For example, on shoulder-focus days the primary shoulder lift, the secondary chest exercise and the tertiary shoulder exercise all count shoulder-focus sessions only.
 
 ### 7.2 Behaviour
-- Rotation is automatic by default. When an interval is reached, the app suggests the next exercise in that category.
-- The user can accept, change or override any suggestion.
+- **The user chooses every exercise.** The programme templates hold only the structure (slots for chest, back, shoulders, quads, hamstrings, with their category, method and targets). The app never pre-fills or suggests an exercise.
+- Exercises are chosen from the full library (filtered to the slot's muscle group, with search across everything). New exercises and variations can be added from the same picker.
+- When a cycle ends, the app shows **Time to change this exercise** and opens the library for the user to choose the replacement. The user can also keep the same exercise for another cycle.
+- At the start of each new cycle, the user sets the targets for that exercise (sets, rep range, RPE and, for secondary/tertiary, double or triple progression).
 - The user can set the interval for each category and assign each exercise to a category.
 - The app shows when each exercise is next due to change.
 - When an exercise rotates back in, its progression state is restored (Section 5).
@@ -209,7 +214,9 @@ Rotation sets how often exercises change, so the same movements are not overused
 | Hosting | GitHub Pages. |
 | Progressive / linear double progression | Not a separate method. Part of double/triple progression as the "first set only" choice. |
 | Missed strength targets | Same weight suggested; the user is offered a 2.5 kg or 5 kg reduction. |
+| Who picks exercises? | The user, always, from the library. No pre-filled programme and no rotation suggestions. |
+| Cycle lengths | Primary 3, secondary 4, tertiary 5 sessions of that focus. |
+| Session order | Upper (shoulders) → Lower → Upper (chest) → Lower, with the next session chosen on the home screen. |
 
 ## 12. Open questions
-1. **Starting exercises:** which exercises go into the primary, secondary and tertiary categories at the start, for each of the chest, shoulder and lower sessions? (The user can also set these up in the app on first use.)
-2. **Database service:** Supabase or Firebase for sign-in, sync and backup. Both have free tiers and support Google sign-in. Recommendation: Supabase.
+1. **Database service:** Supabase or Firebase for sign-in, sync and backup. Both have free tiers and support Google sign-in. Recommendation: Supabase.

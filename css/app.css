@@ -208,3 +208,8 @@ h1,h2,h3,.ex-name,.kpi b,.target,.next-line{font-variant-numeric:lining-nums}
 .rest { border-color: #5c4b25; border-radius: 4px; background: #0e0c08; }
 .rest .time { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-variant-numeric: lining-nums tabular-nums; }
 .boot { font-family: 'Cinzel', serif; letter-spacing: 8px; font-weight: 600; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.next-opt { flex-direction: column; gap: 0; min-height: 58px; padding: 6px 4px; text-transform: none; letter-spacing: 0; }
+.btn.next-opt small { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.btn.next-opt span { font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 600; }
+.btn.next-opt.selected small { color: var(--gold); }

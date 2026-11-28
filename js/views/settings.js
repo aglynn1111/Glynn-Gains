@@ -28,16 +28,16 @@ export function Settings() {
   const [status, setStatus] = useState(syncStatus());
   useEffect(() => onSyncStatus(setStatus), []);
   const setRot = (k) => (e) => update((x) => { x.settings.rotation[k] = Number(e.target.value); x.settings.updatedAt = Date.now(); });
+  const setRotBoth = (k) => (e) => update((x) => { const v = Number(e.target.value); x.settings.rotation[k + 'Min'] = v; x.settings.rotation[k + 'Max'] = v; x.settings.updatedAt = Date.now(); });
   const setRest = (k) => (e) => update((x) => { x.settings.rest[k] = Number(e.target.value); x.settings.updatedAt = Date.now(); });
   const signedIn = !!cfg.session;
   return html`<div><${TopBar} title="Settings" back="/" />
-    <div class="card"><h2>Rotation intervals</h2><small class="muted">How many sessions before each category suggests a new exercise.</small>
-      <div class="grid2" style="margin-top:10px">
-        <label class="field"><span>Primary (sessions of that focus)</span><input type="number" value=${st.rotation.primary} onInput=${setRot('primary')} /></label><div></div>
-        <label class="field"><span>Secondary from</span><input type="number" value=${st.rotation.secondaryMin} onInput=${setRot('secondaryMin')} /></label>
-        <label class="field"><span>Secondary to</span><input type="number" value=${st.rotation.secondaryMax} onInput=${setRot('secondaryMax')} /></label>
-        <label class="field"><span>Tertiary from</span><input type="number" value=${st.rotation.tertiaryMin} onInput=${setRot('tertiaryMin')} /></label>
-        <label class="field"><span>Tertiary to</span><input type="number" value=${st.rotation.tertiaryMax} onInput=${setRot('tertiaryMax')} /></label>
+    <div class="card"><h2>Rotation intervals</h2><small class="muted">How many sessions each exercise stays before you change it.</small>
+      <div class="grid2" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+        <label class="field"><span>Primary</span><input type="number" value=${st.rotation.primary} onInput=${setRot('primary')} /></label>
+        <label class="field"><span>Secondary</span><input type="number" value=${st.rotation.secondaryMin} onInput=${setRotBoth('secondary')} /></label>
+        <label class="field"><span>Tertiary</span><input type="number" value=${st.rotation.tertiaryMin} onInput=${setRotBoth('tertiary')} /></label>
+      </div><small class="muted">Primary counts sessions of that focus (chest days, shoulder days, lower days). When a cycle ends, you choose the next exercise.</small>
       </div></div>
 
     <div class="card"><h2>Rest timer defaults (seconds)</h2><div class="grid2" style="grid-template-columns:repeat(3,1fr)">
@@ -45,11 +45,6 @@ export function Settings() {
       <label class="field"><span>Secondary</span><input type="number" value=${st.rest.secondary} onInput=${setRest('secondary')} /></label>
       <label class="field"><span>Tertiary</span><input type="number" value=${st.rest.tertiary} onInput=${setRest('tertiary')} /></label>
     </div><small class="muted">Each exercise can override this in the programme or during a session.</small></div>
-
-    <div class="card"><h2>Next upper session</h2>
-      <div class="row"><button class=${'btn sm ' + (st.lastUpperFocus === 'shoulders' ? 'selected' : '')} onClick=${() => update((x) => { x.settings.lastUpperFocus = 'shoulders'; x.settings.updatedAt = Date.now(); })}>Chest focus</button>
-      <button class=${'btn sm ' + (st.lastUpperFocus === 'chest' ? 'selected' : '')} onClick=${() => update((x) => { x.settings.lastUpperFocus = 'chest'; x.settings.updatedAt = Date.now(); })}>Shoulder focus</button></div>
-      <small class="muted">Alternates automatically. Set it here if it gets out of step.</small></div>
 
     <div class="card"><h2>Account, sync and backup</h2>
       ${signedIn ? html`<p style="margin-top:0">Signed in${cfg.email ? ' as ' + cfg.email : ''}. Data syncs automatically.</p>
