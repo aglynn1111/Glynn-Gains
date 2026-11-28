@@ -44,7 +44,7 @@ export function Settings() {
       <label class="field"><span>Primary</span><input type="number" value=${st.rest.primary} onInput=${setRest('primary')} /></label>
       <label class="field"><span>Secondary</span><input type="number" value=${st.rest.secondary} onInput=${setRest('secondary')} /></label>
       <label class="field"><span>Tertiary</span><input type="number" value=${st.rest.tertiary} onInput=${setRest('tertiary')} /></label>
-    </div><small class="muted">Each exercise can override this in the programme or during a session.</small></div>
+    </div><small class="muted">Each exercise can override this during a session (⋮ menu).</small></div>
 
     <div class="card"><h2>Account, sync and backup</h2>
       ${signedIn ? html`<p style="margin-top:0">Signed in${cfg.email ? ' as ' + cfg.email : ''}. Data syncs automatically.</p>

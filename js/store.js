@@ -14,7 +14,7 @@ function defaultState() {
   const templates = {};
   for (const tpl of DEFAULT_TEMPLATES) templates[tpl.id] = { ...structuredClone(tpl), updatedAt: t };
   return {
-    version: 3,
+    version: 4,
     settings: {
       updatedAt: t,
       rotation: { primary: 3, secondaryMin: 4, secondaryMax: 4, tertiaryMin: 5, tertiaryMax: 5 },
@@ -92,6 +92,7 @@ function migrate(s) {
   s.sessions ||= {};
   if ((s.version || 1) < 2) upgradeToV2(s);
   if (s.version < 3) upgradeToV3(s);
+  if (s.version < 4) upgradeToV4(s);
   return s;
 }
 
@@ -126,6 +127,27 @@ function upgradeToV2(s) {
   needsSave = true;
 }
 let needsSave = false;
+
+/** Version 4: sessions are just Upper and Lower; the back-led day is removed. */
+function upgradeToV4(s) {
+  const t = now();
+  const names = { 'upper-chest': 'Upper', 'upper-shoulders': 'Upper', lower: 'Lower' };
+  for (const tpl of Object.values(s.templates)) {
+    if (names[tpl.id]) tpl.name = names[tpl.id];
+    if (tpl.id === 'upper-back') tpl.deleted = true;
+    for (const sl of tpl.slots || []) {
+      if (/: primary strength$/.test(sl.label)) sl.label = 'Primary strength';
+      if (sl.label === 'Shoulders: tertiary') sl.label = 'Shoulders';
+    }
+    tpl.updatedAt = t;
+  }
+  for (const ses of Object.values(s.sessions)) {
+    if (/^Upper/.test(ses.name || '')) ses.name = 'Upper';
+    if (/^Lower/.test(ses.name || '')) ses.name = 'Lower';
+  }
+  s.version = 4;
+  needsSave = true;
+}
 
 /** Version 3: secondary/tertiary slots default to double progression. */
 function upgradeToV3(s) {
@@ -277,6 +299,7 @@ export function nextSession() {
 
 /** Choose the next session; the rotation carries on from it. */
 export function setNextSession(next) {
+  if (next === 'upper') next = state.settings.lastUpperFocus === 'chest' ? 'shoulders' : 'chest';
   update((s) => {
     s.settings.nextSession = next;
     if (next === 'chest') s.settings.lastUpperFocus = 'shoulders';
@@ -293,7 +316,7 @@ export function suggestedUpperFocus() {
 }
 
 export function templateFor(kind, focus) {
-  return Object.values(state.templates).find((t) => t.kind === kind && (kind === 'lower' || t.focus === focus));
+  return Object.values(state.templates).find((t) => !t.deleted && t.kind === kind && (kind === 'lower' || t.focus === focus));
 }
 
 export function startSession(templateId, slotOverrides = {}) {
@@ -341,10 +364,38 @@ export function addEntry(sessionId, exerciseId, opts = {}) {
   };
   update((s) => {
     const ses = s.sessions[sessionId];
+    const tpl = ses.templateId && s.templates[ses.templateId];
+    if (opts.addToPlan && tpl) {
+      // Keep it in the plan: it comes back next time and rotates like the rest.
+      const ex = getExercise(exerciseId);
+      const g = ex?.group || 'arms';
+      slot.id = uid();
+      Object.assign(slot, { label: g[0].toUpperCase() + g.slice(1), group: g, exerciseId, used: 0 });
+      // Upper has two alternating days; an extra exercise belongs on both.
+      const targets = tpl.kind === 'upper' ? Object.values(s.templates).filter((t) => t.kind === 'upper' && !t.deleted) : [tpl];
+      for (const t of targets) {
+        t.slots.push({ ...slot, id: t === tpl ? slot.id : uid() });
+        t.updatedAt = now();
+      }
+    }
     const e = makeEntry(slot, exerciseId);
     if (opts.index !== undefined) ses.entries.splice(opts.index, 0, e);
     else ses.entries.push(e);
     ses.updatedAt = now();
+  });
+}
+
+/** Remove an exercise slot from a session plan (it won't come back next time). */
+export function removePlanSlot(templateId, slotId) {
+  update((s) => {
+    const t = s.templates[templateId];
+    if (!t) return;
+    const exId = t.slots.find((x) => x.id === slotId)?.exerciseId;
+    const targets = t.kind === 'upper' ? Object.values(s.templates).filter((x) => x.kind === 'upper') : [t];
+    for (const x of targets) {
+      x.slots = x.slots.filter((sl) => sl.id !== slotId && !(x !== t && exId && sl.exerciseId === exId && sl.role !== 'primary'));
+      x.updatedAt = now();
+    }
   });
 }
 

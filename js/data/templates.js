@@ -14,44 +14,33 @@ const hyp = (id, label, group, role, method, repMin, repMax) => ({
 
 export const DEFAULT_TEMPLATES = [
   {
-    id: 'upper-chest', name: 'Upper: chest focus', kind: 'upper', focus: 'chest',
+    id: 'upper-chest', name: 'Upper', kind: 'upper', focus: 'chest',
     slots: [
-      strength('uc1', 'Chest: primary strength', 'chest'),
+      strength('uc1', 'Primary strength', 'chest'),
       hyp('uc2', 'Back', 'back', 'secondary', 'double', 6, 8),
       hyp('uc3', 'Shoulders', 'shoulders', 'secondary', 'double', 8, 12),
       hyp('uc4', 'Back', 'back', 'secondary', 'double', 8, 12),
       hyp('uc5', 'Chest', 'chest', 'secondary', 'double', 8, 12),
       hyp('uc6', 'Back', 'back', 'tertiary', 'double', 10, 12),
-      hyp('uc7', 'Shoulders: tertiary', 'shoulders', 'tertiary', 'double', 12, 15),
+      hyp('uc7', 'Shoulders', 'shoulders', 'tertiary', 'double', 12, 15),
     ],
   },
   {
-    id: 'upper-shoulders', name: 'Upper: shoulder focus', kind: 'upper', focus: 'shoulders',
+    id: 'upper-shoulders', name: 'Upper', kind: 'upper', focus: 'shoulders',
     slots: [
-      strength('us1', 'Shoulders: primary strength', 'shoulders'),
+      strength('us1', 'Primary strength', 'shoulders'),
       hyp('us2', 'Back', 'back', 'secondary', 'double', 6, 8),
       hyp('us3', 'Chest', 'chest', 'secondary', 'double', 8, 12),
       hyp('us4', 'Back', 'back', 'secondary', 'double', 8, 12),
       hyp('us5', 'Shoulders', 'shoulders', 'secondary', 'double', 10, 15),
       hyp('us6', 'Back', 'back', 'tertiary', 'double', 8, 12),
-      hyp('us7', 'Shoulders: tertiary', 'shoulders', 'tertiary', 'double', 12, 15),
+      hyp('us7', 'Shoulders', 'shoulders', 'tertiary', 'double', 12, 15),
     ],
   },
   {
-    id: 'upper-back', name: 'Upper: back-led', kind: 'upper', focus: 'back',
+    id: 'lower', name: 'Lower', kind: 'lower', focus: 'quads',
     slots: [
-      strength('ub1', 'Back: primary strength', 'back'),
-      hyp('ub2', 'Chest', 'chest', 'secondary', 'double', 6, 10),
-      hyp('ub3', 'Back', 'back', 'secondary', 'double', 8, 12),
-      hyp('ub4', 'Shoulders', 'shoulders', 'secondary', 'double', 8, 12),
-      hyp('ub5', 'Back', 'back', 'tertiary', 'double', 10, 15),
-      hyp('ub6', 'Shoulders: tertiary', 'shoulders', 'tertiary', 'double', 12, 15),
-    ],
-  },
-  {
-    id: 'lower', name: 'Lower: quad focus', kind: 'lower', focus: 'quads',
-    slots: [
-      strength('lo1', 'Quads: primary strength', 'quads'),
+      strength('lo1', 'Primary strength', 'quads'),
       hyp('lo2', 'Quads 2', 'quads', 'secondary', 'double', 8, 12),
       hyp('lo3', 'Quads 3', 'quads', 'tertiary', 'double', 10, 15),
       hyp('lo4', 'Hamstrings 1', 'hamstrings', 'secondary', 'double', 6, 10),

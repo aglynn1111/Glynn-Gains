@@ -7,7 +7,7 @@ import { Home, StartSession } from './views/home.js';
 import { ActiveSession, FinishSession } from './views/session.js';
 import { HistoryList, HistoryDetail } from './views/history.js';
 import { Library, ExerciseDetail } from './views/library.js';
-import { Programme, TemplateEditor } from './views/programme.js';
+import { Records } from './views/records.js';
 import { Stats } from './views/stats.js';
 import { Settings } from './views/settings.js';
 
@@ -30,7 +30,7 @@ function App() {
     case 'history': view = b ? html`<${HistoryDetail} key=${b} id=${b} />` : html`<${HistoryList} />`; break;
     case 'library': view = html`<${Library} />`; break;
     case 'exercise': view = html`<${ExerciseDetail} key=${b} id=${b} />`; break;
-    case 'programme': view = b ? html`<${TemplateEditor} key=${b} id=${b} />` : html`<${Programme} />`; break;
+    case 'records': view = html`<${Records} />`; break;
     case 'stats': view = html`<${Stats} />`; break;
     case 'settings': view = html`<${Settings} />`; break;
     default: view = html`<${Home} />`;

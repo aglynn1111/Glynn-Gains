@@ -1,6 +1,6 @@
 # Glynn Gains: Specification
 
-Version 0.3, 28 November 2026. Based on the original spec (v0.1) plus the owner's decisions in conversation. Where the two differ, this version wins.
+Version 0.4, 28 November 2026. Based on the original spec (v0.1) plus the owner's decisions in conversation. Where the two differ, this version wins.
 
 ## 0. Requirement statement
 
@@ -23,7 +23,7 @@ It is modelled on Hevy, with these differences:
 ### 1.1 Baseline features (from Hevy)
 
 - **Workout logging:** log sets quickly; mark warm-up, working, drop and failure sets; automatic rest timers; notes on each exercise.
-- **Routines:** a planner for building routines; copy and save routines.
+- **Routines:** the Upper and Lower plans are the routines. They are built and changed from the session screens (Sections 4.2 and 7); there is no separate programme section.
 - **Stats:** exercise charts, personal records, one-rep max calculator, full exercise history.
 - **Exercise library:** images for each exercise, plus custom exercises.
 - Community features are out of scope for version 1 (Section 10).
@@ -58,8 +58,8 @@ It is modelled on Hevy, with these differences:
 
 ### 4.1 Starting a session
 - There is no fixed weekly schedule and no sessions are tied to days.
-- Sessions follow a rotation: **Upper (shoulder focus) → Lower → Upper (chest focus) → Lower → …** A back-led upper session is followed by Lower and does not change the chest/shoulder alternation.
-- The home screen shows the **Next session** (Upper: Shoulders, Lower, or Upper: Chest). The user can change it at any time, and the rotation carries on from whatever they choose. **Start new session** starts it, and *Something else* allows any other session.
+- Sessions alternate **Upper → Lower → Upper → Lower → …** The app only ever labels them **Upper** or **Lower**, never "chest focus", "shoulder focus" or "quads".
+- The home screen shows **Next session: Upper** (or Lower) with a start button. A *Change to lower/upper* link switches it, and the rotation carries on from there.
 - Typical week: 2 upper and 2 lower sessions.
 - The app works out the session's content from what was done last time (Sections 4.2 and 4.3).
 
@@ -71,7 +71,8 @@ It is modelled on Hevy, with these differences:
   - **Chest-focused:** chest (primary) → back → shoulders → back → chest → back → tertiary (for example, lateral raises)
   - **Shoulder-focused:** shoulders (primary) → back → chest → back → shoulders → back → tertiary
 - These orders are defaults and can be edited.
-- **Back-led option:** an upper session can instead start with a **back primary strength lift** (for example chin-ups, pull-ups or neutral-grip pull-ups). This is never the default. When starting an upper session, the app offers it as a choice ("Start with back instead"), because sessions normally start with a press. A back-led session does not change the chest/shoulder alternation. The back primary has its own rotation counter.
+- Behind the scenes, upper days alternate between a shoulder-led day and a chest-led day, each with its own exercises and rotation counters. The app does not label them; the start screen offers *Use the other upper day instead* if needed.
+- **Extra exercises (for example arms):** during any session, *Add exercise* includes a tick box, **Keep it in my upper/lower plan**. Ticked, the exercise is added to that day's plan, comes back every time, and rotates like the rest. The exercise menu has **Remove from my plan** to take one out. History is always kept.
 
 ### 4.3 Lower sessions
 - Lower sessions are always quad-focused. They do not alternate.
@@ -147,7 +148,7 @@ Applies to the first exercise of every session: chest or shoulder lift on upper 
 - Every exercise has a progression method: primary strength (5.1), double (5.2), triple (5.2) or manual (5.3).
 - **Every exercise after the primary starts on double progression.** Triple progression is only ever the user's choice, made when choosing an exercise for a new cycle (typically for the last push and pull exercises, when fatigued, to add volume at a lower weight). The app never assumes triple.
 - Double and triple progression can be mixed in the same session.
-- **Method lock:** once a secondary or tertiary exercise starts a rotation cycle on double or triple progression, its method is locked until that cycle ends (Section 7). The method can still be changed, but only through a deliberately out-of-the-way option in the programme editor, with a confirmation. It is not offered during a session.
+- **Method lock:** once a secondary or tertiary exercise starts a rotation cycle on double or triple progression, its method is locked until that cycle ends (Section 7). To change it early, the user swaps the exercise on the start screen, which starts a new cycle and asks for the method again. It is not offered during a session.
 
 ## 6. RPE
 - RPE is logged per set from 1 to 10 in steps of 0.5.
@@ -192,6 +193,10 @@ Rotation sets how often exercises change, so the same movements are not overused
 - Weekly volume per muscle group.
 - Session history, with the ability to view and edit past sessions. Editing a past session also lets the user edit the next-time targets it produced.
 
+## 8.4 Records section
+- A **Records** section in the main menu lists new PRs from the last 30 days (with the previous best) and all records by exercise: best single, double and triple, and estimated 1RM. Tapping one opens the exercise's full records, charts and history.
+- A PR means a heavier weight than ever before for the same exercise, rep count and method. Double and triple progression records are kept apart.
+
 ## 9. Data, accounts and hosting
 - The user signs in with their personal Google account. Data is stored in that account, not on the device.
 - Data syncs between devices (phone and Chromebook) and is backed up automatically.
@@ -217,7 +222,9 @@ Rotation sets how often exercises change, so the same movements are not overused
 | Missed strength targets | Same weight suggested; the user is offered a 2.5 kg or 5 kg reduction. |
 | Who picks exercises? | The user, always, from the library. No pre-filled programme and no rotation suggestions. |
 | Cycle lengths | Primary 3, secondary 4, tertiary 5 sessions of that focus. |
-| Session order | Upper (shoulders) → Lower → Upper (chest) → Lower, with the next session chosen on the home screen. |
+| Session order | Upper → Lower → Upper → Lower, labelled only Upper or Lower, with the next session changeable on the home screen. |
+| Programme section | Removed. Plans are edited from sessions; extra exercises such as arms are added with "Keep it in my plan". Records replaces it in the menu. |
+| Back-led day | Removed. |
 
 ## 12. Open questions
 1. **Database service:** Supabase or Firebase for sign-in, sync and backup. Both have free tiers and support Google sign-in. Recommendation: Supabase.

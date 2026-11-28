@@ -1,5 +1,5 @@
 // Home and "Start new session" flow (SPEC 4.1–4.3, 7.2).
-// The user chooses the upper focus and every exercise; the app never suggests one.
+// Sessions are simply Upper or Lower. The user chooses every exercise; the app never suggests one.
 import { html, useState, useStore, go, TopBar, Icon, ExImage, ExercisePicker, fmtDate, cap, kg } from '../ui.js';
 import {
   update, getExercise, suggestedUpperFocus, nextSession, setNextSession, templateFor, startSession, rotationStatus,
@@ -7,8 +7,6 @@ import {
 } from '../store.js';
 import { METHODS, fmtRpe } from '../logic/progression.js';
 
-const NEXT = [['shoulders', 'Upper', 'Shoulders'], ['lower', 'Lower', 'Quads'], ['chest', 'Upper', 'Chest']];
-const nextLabel = (k) => (k === 'lower' ? 'Lower session' : `Upper: ${k} focus`);
 
 export function Home() {
   const s = useStore();
@@ -17,28 +15,21 @@ export function Home() {
   const [choosing, setChoosing] = useState(false);
   const weekAgo = Date.now() - 7 * 86400000;
   const thisWeek = finishedSessions().filter((x) => x.startedAt > weekAgo);
-  const next = nextSession();
+  const next = nextSession() === 'lower' ? 'lower' : 'upper';
   return html`<div>
     <${TopBar} title="Glynn Gains" right=${html`<a class="btn icon ghost" href="#/settings" aria-label="Settings"><${Icon} name="gear" /></a>`} />
     ${active ? html`<div class="card gold">
       <h2>Session in progress</h2><p class="muted" style="margin:0 0 10px">${active.name} · started ${new Date(active.startedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>
       <button class="btn primary big block" onClick=${() => go('/session')}>Resume session</button></div>`
-    : choosing ? html`<div class="card gold"><h2>Choose a different session</h2>
-      <div class="grid2" style="margin-top:10px">
-        <button class="btn primary big" onClick=${() => go('/start/upper')}>Upper</button>
-        <button class="btn primary big" onClick=${() => go('/start/lower')}>Lower</button>
-      </div>
-      <div class="row between" style="margin-top:8px"><button class="linkish" onClick=${() => setChoosing(false)}>Cancel</button>
-      <button class="linkish" onClick=${() => { startEmptySession('upper'); go('/session'); }}>Empty session (no plan)</button></div></div>`
     : html`<div class="card gold">
-      <div class="row between"><h3 style="margin:0">Next session</h3><small class="muted">Tap to change</small></div>
-      <div class="grid3" style="margin:10px 0 12px">
-        ${NEXT.map(([k, a, b]) => html`<button class=${'btn next-opt ' + (next === k ? 'selected' : '')} onClick=${() => setNextSession(k)}><small>${a}</small><span>${b}</span></button>`)}
-      </div>
-      <button class="btn primary big block" onClick=${() => go(next === 'lower' ? '/start/lower' : '/start/upper')}>Start new session</button>
+      <small class="muted">Next session</small>
+      <div class="next-big">${next === 'lower' ? 'Lower' : 'Upper'}</div>
+      <button class="btn primary big block" onClick=${() => go(next === 'lower' ? '/start/lower' : '/start/upper')}>Start ${next === 'lower' ? 'lower' : 'upper'} session</button>
       <div class="row between" style="margin-top:6px">
-        <small class="muted">Then: ${nextLabel(next === 'lower' ? (s.settings.lastUpperFocus === 'chest' ? 'shoulders' : 'chest') : 'lower')}</small>
-        <button class="linkish" onClick=${() => setChoosing(true)}>Something else</button>
+        <button class="linkish" onClick=${() => setNextSession(next === 'lower' ? 'upper' : 'lower')}>Change to ${next === 'lower' ? 'upper' : 'lower'}</button>
+        ${choosing
+          ? html`<button class="linkish" onClick=${() => { startEmptySession(next); go('/session'); }}>Start an empty session</button>`
+          : html`<button class="linkish" onClick=${() => setChoosing(true)}>More</button>`}
       </div>
     </div>`}
     <div class="kpi"><b>${thisWeek.length}</b><span>sessions in the last 7 days</span></div>
@@ -59,27 +50,16 @@ export function StartSession({ kind }) {
   const tpl = templateFor(kind, focus);
   const [overrides, setOverrides] = useState({});
   const [picking, setPicking] = useState(null);
-  if (!tpl) return html`<div><${TopBar} title="Start session" back="/" /><div class="card">No template for this session. Set one up in Programme.</div></div>`;
+  if (!tpl) return html`<div><${TopBar} title="Start session" back="/" /><div class="card">No plan found for this session.</div></div>`;
 
   const ov = (slot) => overrides[slot.id] || {};
   const setOv = (slot, patch) => setOverrides({ ...overrides, [slot.id]: { ...ov(slot), ...patch } });
   const switchFocus = (f) => { setFocus(f); setOverrides({}); };
+  const other = focus === 'chest' ? 'shoulders' : 'chest';
   const empty = tpl.slots.filter((sl) => !(ov(sl).exerciseId || sl.exerciseId)).length;
 
   return html`<div>
     <${TopBar} title=${kind === 'upper' ? 'Upper session' : 'Lower session'} back="/" />
-    ${kind === 'upper' && html`<div class="card">
-      <div class="row between"><div><small>Focus</small><h2 style="margin:0">${focus === 'back' ? 'Back-led' : cap(focus) + ' focus'}</h2></div>
-      ${focus !== 'back' && focus === suggested && html`<span class="chip gold">Up next</span>`}</div>
-      <div class="row" style="margin-top:10px">
-        <button class=${'btn sm ' + (focus === 'chest' ? 'selected' : '')} onClick=${() => switchFocus('chest')}>Chest</button>
-        <button class=${'btn sm ' + (focus === 'shoulders' ? 'selected' : '')} onClick=${() => switchFocus('shoulders')}>Shoulders</button>
-      </div>
-      ${focus !== 'back'
-        ? html`<button class="linkish" onClick=${() => switchFocus('back')}>Start with back instead</button>`
-        : html`<small class="muted" style="display:block;margin-top:6px">Back-led sessions don't change the chest/shoulder alternation.</small>`}
-    </div>`}
-
     ${tpl.slots.map((slot) => {
       const o = ov(slot);
       const exId = o.exerciseId || slot.exerciseId;
@@ -120,8 +100,9 @@ export function StartSession({ kind }) {
           </div><small>Held for the whole ${rs.min}-session cycle.</small></div>`}
       </div>`;
     })}
+    ${kind === 'upper' && html`<div style="text-align:center"><button class="linkish" onClick=${() => switchFocus(other)}>Use the other upper day instead</button></div>`}
     ${empty > 0 && html`<p class="muted" style="text-align:center">${empty} slot${empty > 1 ? 's have' : ' has'} no exercise yet and will be left out.</p>`}
-    <button class="btn primary big block" disabled=${empty === tpl.slots.length} onClick=${() => { startSession(tpl.id, overrides); go('/session'); }}>Start ${tpl.name.toLowerCase()}</button>
+    <button class="btn primary big block" disabled=${empty === tpl.slots.length} onClick=${() => { startSession(tpl.id, overrides); go('/session'); }}>Start ${kind} session</button>
     ${picking && html`<${ExercisePicker} title=${'Choose: ' + picking.slot.label} initialGroup=${picking.group}
       onClose=${() => setPicking(null)} onPick=${(id) => {
         const sl = picking.slot;

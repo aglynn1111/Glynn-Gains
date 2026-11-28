@@ -213,3 +213,5 @@ h1,h2,h3,.ex-name,.kpi b,.target,.next-line{font-variant-numeric:lining-nums}
 .btn.next-opt small { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
 .btn.next-opt span { font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 600; }
 .btn.next-opt.selected small { color: var(--gold); }
+
+.next-big { font-family: 'Cormorant Garamond', serif; font-size: 44px; font-weight: 600; color: var(--gold-hi); line-height: 1.1; margin: 2px 0 12px; font-variant-numeric: lining-nums; }

@@ -1,6 +1,6 @@
 // Live session logging (SPEC 4.4–4.6, 5, 6) and editing past sessions (8.3).
 import { html, useState, useEffect, useStore, go, TopBar, Icon, ExImage, ExercisePicker, Sheet, ExerciseForm, startRest, toast, kg, cap, fmtDateLong } from '../ui.js';
-import { getExercise, updateSession, finishSession, discardSession, addEntry, lastEntry, createExercise, getState, update } from '../store.js';
+import { getExercise, updateSession, finishSession, discardSession, addEntry, lastEntry, createExercise, getState, update, removePlanSlot } from '../store.js';
 import { evaluate, nextWeights, fill, METHODS, STRENGTH_UP, HYPERTROPHY_UP, HYPERTROPHY_MIN, fmtRpe, workingSets, targetSetCount } from '../logic/progression.js';
 
 const RPES = ['', ...Array.from({ length: 19 }, (_, i) => String(10 - i * 0.5))];
@@ -31,11 +31,12 @@ export function SessionBody({ ses, live }) {
     <button class="btn block" onClick=${() => setAdding(true)}><${Icon} name="plus" /> Add exercise</button>
     <label class="field" style="margin-top:12px"><span>Session notes</span>
       <textarea value=${ses.notes} onInput=${(ev) => updateSession(ses.id, (x) => { x.notes = ev.target.value; })} /></label>
-    ${adding && html`<${AddExerciseSheet} onClose=${() => setAdding(false)} onAdd=${(id, opts) => { addEntry(ses.id, id, opts); setAdding(false); }} />`}
+    ${adding && html`<${AddExerciseSheet} planName=${ses.templateId ? ses.name : null} onClose=${() => setAdding(false)} onAdd=${(id, opts) => { addEntry(ses.id, id, opts); setAdding(false); }} />`}
   </div>`;
 }
 
-function AddExerciseSheet({ onClose, onAdd }) {
+function AddExerciseSheet({ onClose, onAdd, planName }) {
+  const [keep, setKeep] = useState(!!planName);
   const [exId, setExId] = useState(null);
   const [method, setMethod] = useState('double');
   const [role, setRole] = useState('secondary');
@@ -47,12 +48,14 @@ function AddExerciseSheet({ onClose, onAdd }) {
     <div class="ex-head"><${ExImage} ex=${ex} /><b>${ex.name}</b></div>
     <hr />
     <small>Category</small>
-    <div class="row wrap" style="margin:6px 0 10px">${['primary', 'secondary', 'tertiary'].map((r) => html`<button class=${'btn sm ' + (role === r ? 'selected' : '')} onClick=${() => { setRole(r); if (r === 'primary') { setMethod('strength'); setRepMin(6); setRepMax(6); } }}>${cap(r)}</button>`)}</div>
+    <div class="row wrap" style="margin:6px 0 10px">${['primary', 'secondary', 'tertiary'].map((r) => html`<button class=${'btn sm ' + (role === r ? 'selected' : '')} onClick=${() => { setRole(r); if (r === 'primary') { setMethod('strength'); setRepMin(6); setRepMax(6); } else if (method === 'strength') { setMethod('double'); setRepMin(8); setRepMax(12); } }}>${cap(r)}</button>`)}</div>
     <small>Progression</small>
-    <div class="row wrap" style="margin:6px 0 10px">${Object.keys(METHODS).map((m) => html`<button class=${'btn sm ' + (method === m ? 'selected' : '')} onClick=${() => setMethod(m)}>${METHODS[m].label}</button>`)}</div>
+    <div class="row wrap" style="margin:6px 0 10px">${(role === 'primary' ? ['strength', 'manual'] : ['double', 'triple', 'manual']).map((m) => html`<button class=${'btn sm ' + (method === m ? 'selected' : '')} onClick=${() => setMethod(m)}>${METHODS[m].label}</button>`)}</div>
     <div class="grid2"><label class="field"><span>Reps min</span><input type="number" value=${repMin} onInput=${(e) => setRepMin(Number(e.target.value))} /></label>
     <label class="field"><span>Reps max (target)</span><input type="number" value=${repMax} onInput=${(e) => setRepMax(Number(e.target.value))} /></label></div>
-    <button class="btn primary block" style="margin-top:12px" onClick=${() => onAdd(exId, { method, role, repMin, repMax, rpe: method === 'strength' ? '8' : '9-9.5' })}>Add to session</button>
+    ${planName && html`<label class="row" style="gap:8px;margin-top:12px"><input type="checkbox" checked=${keep} onChange=${(e) => setKeep(e.target.checked)} />
+      <span>Keep it in my ${planName.toLowerCase()} plan: it comes back every ${planName.toLowerCase()} session and rotates like the rest</span></label>`}
+    <button class="btn primary block" style="margin-top:12px" onClick=${() => onAdd(exId, { method, role, repMin, repMax, rpe: method === 'strength' ? '8' : '9-9.5', addToPlan: keep })}>Add to session</button>
   </${Sheet}>`;
 }
 
@@ -140,7 +143,11 @@ function EntryCard({ ses, entry, index, live }) {
       </div>
       <label class="field"><span>Rest between sets (seconds)</span><input type="number" value=${entry.rest} onInput=${(ev) => upd((e) => { e.rest = Number(ev.target.value); })} /></label>
       <button class="btn block" onClick=${() => { setMenu(false); setScheme(true); }}>Change sets, reps and RPE</button>
-      <button class="btn block danger" onClick=${() => { if (confirm('Remove this exercise from the session?')) { updateSession(ses.id, (x) => { x.entries.splice(index, 1); }); setMenu(false); } }}>Remove from session</button>
+      <button class="btn block danger" onClick=${() => { if (confirm('Remove this exercise from today\'s session?')) { updateSession(ses.id, (x) => { x.entries.splice(index, 1); }); setMenu(false); } }}>Remove from today's session</button>
+      ${ses.templateId && entry.slotId && getState().templates[ses.templateId]?.slots.some((x) => x.id === entry.slotId) && html`<button class="btn block danger" onClick=${() => {
+        if (confirm('Remove this exercise from your ' + ses.name.toLowerCase() + ' plan? It won\'t appear in future ' + ses.name.toLowerCase() + ' sessions. Your history is kept.')) {
+          removePlanSlot(ses.templateId, entry.slotId); updateSession(ses.id, (x) => { x.entries.splice(index, 1); }); setMenu(false);
+        } }}>Remove from my plan</button>`}
     </div></${Sheet}>`}
     ${scheme && html`<${SchemeSheet} ses=${ses} entry=${entry} upd=${upd} onClose=${() => setScheme(false)} />`}
     ${swap && html`<${ExercisePicker} title="Swap exercise" initialGroup=${ex?.group || ''} onClose=${() => setSwap(false)}
