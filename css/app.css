@@ -1,3 +1,13 @@
+/* Self-hosted fonts (see fonts/README.txt) */
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; font-display: swap; src: url(../fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: swap; src: url(../fonts/cormorant-garamond-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 700; font-display: swap; src: url(../fonts/cormorant-garamond-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 600; font-display: swap; src: url(../fonts/cinzel-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(../fonts/inter-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url(../fonts/inter-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(../fonts/inter-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; font-display: swap; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
+
 :root {
   --bg: #000;
   --surface: #0f0f0f;
@@ -158,3 +168,43 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .sets th:nth-child(5) { width: 46px; }
 .sets select { padding: 4px 2px; text-align: center; text-align-last: center; font-weight: 600; }
 .btn { white-space: nowrap; }
+
+/* ================================================================
+   Luxury theme: serif display type, brushed gold, hairline borders
+   ================================================================ */
+:root{--bg:#050505;--surface:#0c0b09;--surface-2:#13120f;--surface-3:#1b1914;--line:#2a2518;--gold:#c9a45c;--gold-hi:#ead39b;--gold-dim:#5c4b25;--gold-ink:#120d03;--text:#ede7d9;--muted:#8f887a;--radius:6px}
+body{font-family:Inter,system-ui,sans-serif;letter-spacing:.1px}
+h1,h2,h3,.ex-name,.kpi b{font-family:'Cormorant Garamond',serif;font-weight:600;letter-spacing:.3px}
+h1{font-size:28px;color:var(--gold-hi)} h2{font-size:22px;color:var(--gold)} .ex-name{font-size:21px;color:var(--text)}
+.brand{font-family:Cinzel,serif;font-weight:600;font-size:20px;letter-spacing:3px;background:linear-gradient(135deg,#f3dfa6,#c9a45c 50%,#94712c);-webkit-background-clip:text;color:transparent}
+.topbar h1{font-family:'Cormorant Garamond',serif;font-size:24px}
+.card{background:linear-gradient(180deg,#0f0e0b,#090908);border-color:#221e14;border-radius:4px;padding:16px}
+.card.gold{border-color:#5c4b25;box-shadow:inset 0 1px 0 rgba(234,211,155,.12)}
+.btn{border-radius:3px;letter-spacing:1.2px;text-transform:uppercase;font-size:12.5px;font-weight:600}
+.btn.primary{background:linear-gradient(135deg,#f0d898 0%,#c9a45c 45%,#9a7832 100%);border:0;color:#140f04;box-shadow:0 2px 12px rgba(201,164,92,.18)}
+.btn.big{font-size:15px;letter-spacing:2.5px}
+.btn.selected{background:transparent;border-color:var(--gold);color:var(--gold-hi)}
+.chip{border-radius:2px;text-transform:uppercase;letter-spacing:1px;font-size:10.5px;background:transparent;border:1px solid #2e2a20}
+.chip.gold{background:transparent}
+.target{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--gold)!important}
+.section-title{border-bottom:1px solid #2a2518;padding-bottom:6px}
+.kpi{background:transparent;border:1px solid #2a2518;border-radius:3px}.kpi b{font-size:30px}
+.nav{background:#050505;border-top:1px solid #3a2f17}.nav a{text-transform:uppercase;letter-spacing:1.5px;font-size:9.5px}
+.decision{background:linear-gradient(180deg,#14110a,#0d0b07);border-radius:3px;border-color:#4a3c1d}
+.next-line{font-family:'Cormorant Garamond',serif;font-size:22px}
+.check.on{background:linear-gradient(135deg,#f0d898,#c9a45c 50%,#9a7832);border:0}
+.sets tr.done td{background:#100f0b}.sets tr.done input{border-color:#3d3420}
+input,select,textarea{border-radius:3px!important}
+.set-type{border-radius:2px}
+h1,h2,h3,.ex-name,.kpi b,.target,.next-line{font-variant-numeric:lining-nums}
+
+:root { --fig-body: #d8cfbb; --fig-far: #7a7262; }
+.btn.sm { letter-spacing: .6px; font-size: 11.5px; padding: 0 10px; }
+.sets th { text-transform: uppercase; letter-spacing: 1.2px; font-size: 10px; }
+.sets input, .sets select { font-variant-numeric: tabular-nums; }
+.decision h3 { font-size: 18px; }
+.list-item b { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 600; }
+.toast { background: linear-gradient(135deg, #f0d898, #c9a45c 50%, #9a7832); border-radius: 3px; letter-spacing: 1px; text-transform: uppercase; font-size: 12px; }
+.rest { border-color: #5c4b25; border-radius: 4px; background: #0e0c08; }
+.rest .time { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-variant-numeric: lining-nums tabular-nums; }
+.boot { font-family: 'Cinzel', serif; letter-spacing: 8px; font-weight: 600; }
