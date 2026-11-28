@@ -1,7 +1,7 @@
 // Live session logging (SPEC 4.4–4.6, 5, 6) and editing past sessions (8.3).
 import { html, useState, useEffect, useStore, go, TopBar, Icon, ExImage, ExercisePicker, Sheet, ExerciseForm, startRest, toast, kg, cap, fmtDateLong } from '../ui.js';
-import { getExercise, updateSession, finishSession, discardSession, addEntry, lastEntry, createExercise, getState } from '../store.js';
-import { evaluate, nextWeights, METHODS, STRENGTH_UP, HYPERTROPHY_UP, HYPERTROPHY_MIN, fmtRpe, workingSets, targetSetCount } from '../logic/progression.js';
+import { getExercise, updateSession, finishSession, discardSession, addEntry, lastEntry, createExercise, getState, update } from '../store.js';
+import { evaluate, nextWeights, fill, METHODS, STRENGTH_UP, HYPERTROPHY_UP, HYPERTROPHY_MIN, fmtRpe, workingSets, targetSetCount } from '../logic/progression.js';
 
 const RPES = ['', ...Array.from({ length: 19 }, (_, i) => String(10 - i * 0.5))];
 const TYPE_ORDER = ['working', 'warmup', 'drop', 'failure'];
@@ -69,6 +69,7 @@ function EntryCard({ ses, entry, index, live }) {
   const [swap, setSwap] = useState(false);
   const [variation, setVariation] = useState(false);
   const [info, setInfo] = useState(false);
+  const [scheme, setScheme] = useState(false);
   const upd = (fn) => updateSession(ses.id, (x) => fn(x.entries.find((e) => e.uid === entry.uid), x));
   const prev = prevSummary(ses, entry);
   const t = entry.target;
@@ -87,8 +88,9 @@ function EntryCard({ ses, entry, index, live }) {
     } else upd((e) => { e.sets[i].done = !e.sets[i].done; });
     if (!st.done && live) startRest(entry.rest || 120, ex?.name);
   };
-  const cycleType = (i) => upd((e) => { const c = TYPE_ORDER.indexOf(e.sets[i].type); e.sets[i].type = TYPE_ORDER[(c + 1) % TYPE_ORDER.length]; });
-  const addSet = () => upd((e) => { const l = e.sets[e.sets.length - 1]; e.sets.push({ type: 'working', weight: l?.weight ?? '', reps: '', rpe: '', done: false }); });
+  const cycleType = (i) => upd((e) => { const c = TYPE_ORDER.indexOf(e.sets[i].type); e.sets[i].type = TYPE_ORDER[(c + 1) % TYPE_ORDER.length]; syncTarget(e); });
+  const addSet = () => upd((e) => { const l = e.sets[e.sets.length - 1]; e.sets.push({ type: 'working', weight: l?.weight ?? '', reps: '', rpe: '', done: false }); syncTarget(e); });
+  const removeSet = () => upd((e) => { if (e.sets.length > 1) e.sets.pop(); syncTarget(e); });
   let workNo = 0;
 
   return html`<div class=${'card ' + (entry.role === 'primary' ? 'gold' : '')}>
@@ -96,7 +98,7 @@ function EntryCard({ ses, entry, index, live }) {
       <button style="all:unset;cursor:pointer" onClick=${() => setInfo(true)} aria-label="Exercise info"><${ExImage} ex=${ex} /></button>
       <div class="grow">
         <div class="ex-name">${ex?.name || 'Unknown exercise'}</div>
-        <div class="target">${t.sets} × ${repText}${t.rpe ? ` @ RPE ${fmtRpe(t.rpe)}` : ''}${t.weights.some((w) => w !== '') ? ` · ${t.weights.map(kg).join(' / ')} kg` : ''}</div>
+        <button class="target" style="all:unset;display:block;cursor:pointer;color:var(--gold);font-weight:600;font-size:13px;text-decoration:underline dotted" onClick=${() => setScheme(true)} aria-label="Change sets, reps and RPE">${t.sets} × ${repText}${t.rpe ? ` @ RPE ${fmtRpe(t.rpe)}` : ''}${t.weights.some((w) => w !== '') ? ` · ${t.weights.map(kg).join(' / ')} kg` : ''}</button>
         <small>${cap(entry.role || '')}${entry.role ? ' · ' : ''}${METHODS[entry.method].label}</small>
       </div>
       <button class="btn icon ghost" aria-label="Exercise options" onClick=${() => setMenu(true)}><${Icon} name="dots" /></button>
@@ -120,9 +122,12 @@ function EntryCard({ ses, entry, index, live }) {
     })}
     </tbody></table>
     <div class="row between" style="margin-top:6px">
-      <button class="btn sm ghost" onClick=${addSet}><${Icon} name="plus" size="16" /> Add set</button>
-      <small class="muted">Tap the set number for warm-up / drop / failure</small>
+      <div class="row" style="gap:6px">
+        <button class="btn sm" onClick=${addSet}><${Icon} name="plus" size="16" /> Add set</button>
+        <button class="btn sm" disabled=${entry.sets.length <= 1} onClick=${removeSet}><${Icon} name="x" size="16" /> Remove set</button>
+      </div>
     </div>
+    <small class="muted" style="display:block;margin-top:4px">Tap a set number to mark it warm-up (W), drop (D) or failure (F).</small>
     <${Decision} entry=${entry} upd=${upd} finished=${!!ses.finishedAt} />
     <input style="margin-top:8px" placeholder="Notes on this exercise" value=${entry.notes} onInput=${(ev) => upd((e) => { e.notes = ev.target.value; })} />
 
@@ -134,13 +139,10 @@ function EntryCard({ ses, entry, index, live }) {
         <button class="btn" disabled=${index === ses.entries.length - 1} onClick=${() => { updateSession(ses.id, (x) => { const [e] = x.entries.splice(index, 1); x.entries.splice(index + 1, 0, e); }); setMenu(false); }}><${Icon} name="down" /> Move down</button>
       </div>
       <label class="field"><span>Rest between sets (seconds)</span><input type="number" value=${entry.rest} onInput=${(ev) => upd((e) => { e.rest = Number(ev.target.value); })} /></label>
-      <div class="grid2">
-        <label class="field"><span>Reps min</span><input type="number" value=${t.repMin} onInput=${(ev) => upd((e) => { e.target.repMin = Number(ev.target.value); })} /></label>
-        <label class="field"><span>Reps max (target)</span><input type="number" value=${t.repMax} onInput=${(ev) => upd((e) => { e.target.repMax = Number(ev.target.value); })} /></label>
-      </div>
-      <label class="field"><span>RPE target</span><input value=${t.rpe} onInput=${(ev) => upd((e) => { e.target.rpe = ev.target.value; })} /></label>
+      <button class="btn block" onClick=${() => { setMenu(false); setScheme(true); }}>Change sets, reps and RPE</button>
       <button class="btn block danger" onClick=${() => { if (confirm('Remove this exercise from the session?')) { updateSession(ses.id, (x) => { x.entries.splice(index, 1); }); setMenu(false); } }}>Remove from session</button>
     </div></${Sheet}>`}
+    ${scheme && html`<${SchemeSheet} ses=${ses} entry=${entry} upd=${upd} onClose=${() => setScheme(false)} />`}
     ${swap && html`<${ExercisePicker} title="Swap exercise" initialGroup=${ex?.group || ''} onClose=${() => setSwap(false)}
       onPick=${(id) => { upd((e) => { e.exerciseId = id; }); setSwap(false); }} />`}
     ${variation && html`<${Sheet} title="New variation" onClose=${() => setVariation(false)}>
@@ -152,6 +154,65 @@ function EntryCard({ ses, entry, index, live }) {
       <a class="btn block" href=${'#/exercise/' + ex.id} onClick=${() => setInfo(false)}>Records and history</a>
     </${Sheet}>`}
   </div>`;
+}
+
+/** The table is the plan: the target set count follows the working sets in it. */
+function syncTarget(e) {
+  const n = e.sets.filter((x) => x.type === 'working' || x.type === 'failure').length;
+  e.target.sets = n;
+  e.target.weights = fill(e.target.weights || [], n);
+}
+
+/** Change sets x reps @ RPE for this exercise, e.g. 4 x 6 to 3 x 3. */
+function SchemeSheet({ ses, entry, upd, onClose }) {
+  const t = entry.target;
+  const [f, setF] = useState({ sets: t.sets, repMin: t.repMin, repMax: t.repMax, rpe: t.rpe });
+  const [keep, setKeep] = useState(true);
+  const tpl = ses.templateId && getState().templates[ses.templateId];
+  const slot = tpl && tpl.slots.find((x) => x.id === entry.slotId);
+  const num = (k) => (ev) => setF({ ...f, [k]: ev.target.value === '' ? '' : Number(ev.target.value) });
+  const apply = () => {
+    const sets = Math.max(1, Number(f.sets) || 1);
+    const repMax = Number(f.repMax) || Number(f.repMin) || 1;
+    const repMin = Math.min(Number(f.repMin) || repMax, repMax);
+    upd((e) => {
+      const isWork = (x) => x.type === 'working' || x.type === 'failure';
+      let n = e.sets.filter(isWork).length;
+      while (n < sets) {
+        const l = e.sets[e.sets.length - 1];
+        e.sets.push({ type: 'working', weight: l?.weight ?? '', reps: '', rpe: '', done: false });
+        n++;
+      }
+      while (n > sets) {
+        let i = e.sets.length - 1;
+        while (i >= 0 && !isWork(e.sets[i])) i--;
+        e.sets.splice(i, 1);
+        n--;
+      }
+      Object.assign(e.target, { repMin, repMax, rpe: f.rpe });
+      syncTarget(e);
+    });
+    if (slot && keep) {
+      update((st) => {
+        const sl = st.templates[ses.templateId].slots.find((x) => x.id === entry.slotId);
+        Object.assign(sl, { sets, repMin, repMax, rpe: f.rpe });
+        st.templates[ses.templateId].updatedAt = Date.now();
+      });
+    }
+    onClose();
+  };
+  return html`<${Sheet} title="Sets, reps and RPE" onClose=${onClose}><div class="stack">
+    <div class="grid2" style="grid-template-columns:repeat(4,1fr)">
+      <label class="field"><span>Sets</span><input type="number" inputmode="numeric" min="1" value=${f.sets} onInput=${num('sets')} /></label>
+      <label class="field"><span>Reps min</span><input type="number" inputmode="numeric" value=${f.repMin} onInput=${num('repMin')} /></label>
+      <label class="field"><span>Reps max</span><input type="number" inputmode="numeric" value=${f.repMax} onInput=${num('repMax')} /></label>
+      <label class="field"><span>RPE</span><input value=${f.rpe} onInput=${(ev) => setF({ ...f, rpe: ev.target.value })} /></label>
+    </div>
+    <small class="muted">For a fixed target such as 3 × 3, set reps min and max to the same number. The weight goes up when every set hits reps max.</small>
+    ${slot && html`<label class="row" style="gap:8px"><input type="checkbox" checked=${keep} onChange=${(ev) => setKeep(ev.target.checked)} />
+      <span>Keep this for the rest of the cycle (otherwise this session only)</span></label>`}
+    <button class="btn primary block" onClick=${apply}>Apply</button>
+  </div></${Sheet}>`;
 }
 
 /** Work up to a top single / double / triple before the main sets (SPEC 4.5). */
