@@ -44,7 +44,19 @@ async function main() {
   render(html`<${App} />`, document.getElementById('app'));
   startAutoSync();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // Check for a new version whenever the app is opened or brought back.
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && reg.update().catch(() => {}));
+    }).catch((e) => console.warn('SW registration failed', e));
+    // When a new version takes over just after opening, reload once to show it.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded && performance.now() < 20000 && !location.hash.startsWith('#/session')) {
+        reloaded = true;
+        location.reload();
+      }
+    });
   }
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 }

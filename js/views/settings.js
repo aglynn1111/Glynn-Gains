@@ -37,8 +37,8 @@ export function Settings() {
         <label class="field"><span>Primary</span><input type="number" value=${st.rotation.primary} onInput=${setRot('primary')} /></label>
         <label class="field"><span>Secondary</span><input type="number" value=${st.rotation.secondaryMin} onInput=${setRotBoth('secondary')} /></label>
         <label class="field"><span>Tertiary</span><input type="number" value=${st.rotation.tertiaryMin} onInput=${setRotBoth('tertiary')} /></label>
-      </div><small class="muted">Primary counts sessions of that focus (chest days, shoulder days, lower days). When a cycle ends, you choose the next exercise.</small>
-      </div></div>
+      </div><small class="muted">Each exercise counts the sessions of its own day. When a cycle ends, you choose the next exercise.</small>
+    </div>
 
     <div class="card"><h2>Rest timer defaults (seconds)</h2><div class="grid2" style="grid-template-columns:repeat(3,1fr)">
       <label class="field"><span>Primary</span><input type="number" value=${st.rest.primary} onInput=${setRest('primary')} /></label>
@@ -71,6 +71,6 @@ export function Settings() {
           } catch (err) { alert('Could not import: ' + err.message); }
         }} /></label>
       </div></div>
-    <p class="muted" style="text-align:center">Glynn Gains · version 1.0</p>
+    <p class="muted" style="text-align:center">Glynn Gains · app version 7</p>
   </div>`;
 }
