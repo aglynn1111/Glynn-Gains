@@ -69,6 +69,7 @@ It is modelled on Hevy, with these differences:
   - **Chest-focused:** chest (primary) → back → shoulders → back → chest → back → tertiary (for example, lateral raises)
   - **Shoulder-focused:** shoulders (primary) → back → chest → back → shoulders → back → tertiary
 - These orders are defaults and can be edited.
+- **Back-led option:** an upper session can instead start with a **back primary strength lift** (for example chin-ups, pull-ups or neutral-grip pull-ups). This is never the default. When starting an upper session, the app offers it as a choice ("Start with back instead"), because sessions normally start with a press. A back-led session does not change the chest/shoulder alternation. The back primary has its own rotation counter.
 
 ### 4.3 Lower sessions
 - Lower sessions are always quad-focused. They do not alternate.
@@ -143,6 +144,7 @@ Applies to the first exercise of every session: chest or shoulder lift on upper 
 ### 5.4 Assigning methods
 - Every exercise has a progression method: primary strength (5.1), double (5.2), triple (5.2) or manual (5.3).
 - Double and triple progression can be mixed in the same session.
+- **Method lock:** once a secondary or tertiary exercise starts a rotation cycle on double or triple progression, its method is locked until that cycle ends (Section 7). The method can still be changed, but only through a deliberately out-of-the-way option in the programme editor, with a confirmation. It is not offered during a session.
 
 ## 6. RPE
 - RPE is logged per set from 1 to 10 in steps of 0.5.
@@ -182,7 +184,7 @@ Rotation sets how often exercises change, so the same movements are not overused
 
 ### 8.3 Statistics
 - Weekly volume per muscle group.
-- Session history, with the ability to view and edit past sessions. Editing a past session recalculates progression from that point.
+- Session history, with the ability to view and edit past sessions. Editing a past session also lets the user edit the next-time targets it produced.
 
 ## 9. Data, accounts and hosting
 - The user signs in with their personal Google account. Data is stored in that account, not on the device.

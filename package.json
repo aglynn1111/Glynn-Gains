@@ -1,0 +1,11 @@
+{
+  "name": "glynn-gains",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Personal strength training tracker (installable web app)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}
