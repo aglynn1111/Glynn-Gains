@@ -145,6 +145,7 @@ Applies to the first exercise of every session: chest or shoulder lift on upper 
 
 ### 5.4 Assigning methods
 - Every exercise has a progression method: primary strength (5.1), double (5.2), triple (5.2) or manual (5.3).
+- **Every exercise after the primary starts on double progression.** Triple progression is only ever the user's choice, made when choosing an exercise for a new cycle (typically for the last push and pull exercises, when fatigued, to add volume at a lower weight). The app never assumes triple.
 - Double and triple progression can be mixed in the same session.
 - **Method lock:** once a secondary or tertiary exercise starts a rotation cycle on double or triple progression, its method is locked until that cycle ends (Section 7). The method can still be changed, but only through a deliberately out-of-the-way option in the programme editor, with a confirmation. It is not offered during a session.
 

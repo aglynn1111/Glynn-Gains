@@ -109,7 +109,7 @@ export function StartSession({ kind }) {
             <button class="linkish" onClick=${() => setOv(slot, { resetCycle: true })}>Keep ${ex.name} for another cycle</button>
           </div></div>`}
         ${newCycle && html`<div class="decision"><h3>New cycle: set the targets</h3>
-          ${slot.role !== 'primary' && html`<div class="row" style="margin-bottom:8px">
+          ${slot.role !== 'primary' && html`<small style="display:block;margin-bottom:6px">Progression for the next ${rs.min} sessions:</small><div class="row" style="margin-bottom:8px">
             ${['double', 'triple'].map((m) => html`<button class=${'btn sm ' + (method === m ? 'selected' : '')} onClick=${() => setOv(slot, { method: m, sets: m === 'triple' ? 3 : 2 })}>${METHODS[m].label}</button>`)}
           </div>`}
           <div class="grid2" style="grid-template-columns:repeat(4,1fr)">
@@ -123,6 +123,11 @@ export function StartSession({ kind }) {
     ${empty > 0 && html`<p class="muted" style="text-align:center">${empty} slot${empty > 1 ? 's have' : ' has'} no exercise yet and will be left out.</p>`}
     <button class="btn primary big block" disabled=${empty === tpl.slots.length} onClick=${() => { startSession(tpl.id, overrides); go('/session'); }}>Start ${tpl.name.toLowerCase()}</button>
     ${picking && html`<${ExercisePicker} title=${'Choose: ' + picking.slot.label} initialGroup=${picking.group}
-      onClose=${() => setPicking(null)} onPick=${(id) => { setOv(picking.slot, id === picking.slot.exerciseId ? { exerciseId: undefined, resetCycle: true } : { exerciseId: id, resetCycle: false }); setPicking(null); }} />`}
+      onClose=${() => setPicking(null)} onPick=${(id) => {
+        const sl = picking.slot;
+        const fresh = sl.role === 'primary' ? {} : { method: 'double', sets: 2 }; // new exercise starts on double unless changed
+        setOv(sl, id === sl.exerciseId ? { exerciseId: undefined, resetCycle: true } : { exerciseId: id, resetCycle: false, ...fresh });
+        setPicking(null);
+      }} />`}
   </div>`;
 }

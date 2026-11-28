@@ -2,7 +2,8 @@
 // Templates hold the session structure only. The user chooses every
 // exercise from the library; the app never picks or suggests one.
 // Slot roles: primary (strength, rotates every 3 sessions of that focus),
-// secondary (double/triple, rotates every 6), tertiary (rotates every 6).
+// secondary (rotates every 4), tertiary (rotates every 5). Everything after
+// the primary starts on double progression; triple is only ever the user's choice.
 
 const strength = (id, label, group) => ({
   id, label, group, role: 'primary', method: 'strength', sets: 4, repMin: 6, repMax: 6, rpe: '8', exerciseId: null, used: 0,
@@ -16,7 +17,7 @@ export const DEFAULT_TEMPLATES = [
     id: 'upper-chest', name: 'Upper: chest focus', kind: 'upper', focus: 'chest',
     slots: [
       strength('uc1', 'Chest: primary strength', 'chest'),
-      hyp('uc2', 'Back', 'back', 'secondary', 'triple', 6, 8),
+      hyp('uc2', 'Back', 'back', 'secondary', 'double', 6, 8),
       hyp('uc3', 'Shoulders', 'shoulders', 'secondary', 'double', 8, 12),
       hyp('uc4', 'Back', 'back', 'secondary', 'double', 8, 12),
       hyp('uc5', 'Chest', 'chest', 'secondary', 'double', 8, 12),
@@ -28,7 +29,7 @@ export const DEFAULT_TEMPLATES = [
     id: 'upper-shoulders', name: 'Upper: shoulder focus', kind: 'upper', focus: 'shoulders',
     slots: [
       strength('us1', 'Shoulders: primary strength', 'shoulders'),
-      hyp('us2', 'Back', 'back', 'secondary', 'triple', 6, 8),
+      hyp('us2', 'Back', 'back', 'secondary', 'double', 6, 8),
       hyp('us3', 'Chest', 'chest', 'secondary', 'double', 8, 12),
       hyp('us4', 'Back', 'back', 'secondary', 'double', 8, 12),
       hyp('us5', 'Shoulders', 'shoulders', 'secondary', 'double', 10, 15),

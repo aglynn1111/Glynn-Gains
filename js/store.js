@@ -14,7 +14,7 @@ function defaultState() {
   const templates = {};
   for (const tpl of DEFAULT_TEMPLATES) templates[tpl.id] = { ...structuredClone(tpl), updatedAt: t };
   return {
-    version: 2,
+    version: 3,
     settings: {
       updatedAt: t,
       rotation: { primary: 3, secondaryMin: 4, secondaryMax: 4, tertiaryMin: 5, tertiaryMax: 5 },
@@ -91,6 +91,7 @@ function migrate(s) {
   s.templates ||= d.templates;
   s.sessions ||= {};
   if ((s.version || 1) < 2) upgradeToV2(s);
+  if (s.version < 3) upgradeToV3(s);
   return s;
 }
 
@@ -125,6 +126,21 @@ function upgradeToV2(s) {
   needsSave = true;
 }
 let needsSave = false;
+
+/** Version 3: secondary/tertiary slots default to double progression. */
+function upgradeToV3(s) {
+  for (const tpl of Object.values(s.templates)) {
+    for (const sl of tpl.slots || []) {
+      if (sl.role !== 'primary' && sl.method === 'triple' && !(sl.used > 0)) {
+        sl.method = 'double';
+        sl.sets = 2;
+      }
+    }
+    tpl.updatedAt = now();
+  }
+  s.version = 3;
+  needsSave = true;
+}
 
 /** Mutate state with fn(draft), then persist and notify. */
 export function update(fn) {
