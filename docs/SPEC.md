@@ -41,8 +41,10 @@ It is modelled on Hevy, with these differences:
 - Each exercise has an image, a short description and notes.
 
 ### 3.2 Images
-- Every exercise image is an original illustration drawn for this app: a muscular silhouette figure, with the muscles the exercise works highlighted in gold.
-- Figures are drawn from a set of base poses (press, row, pull-up, squat, hinge, lunge, curl, extension, raise, and so on). Each exercise uses the pose that matches its movement, so similar exercises may share a pose but show different highlighted muscles.
+- Every exercise has an original illustration of a **muscular figure performing the movement** (lying on the bench, hinged over a row, under the bar in a squat, and so on), built from individual muscle shapes along each limb. The worked muscles are lit on the figure.
+- The exercise page also shows an anatomical chart: a muscular figure, front and back, built from the individual muscles (pecs, delts, lats, traps, abs, obliques, biceps, triceps, forearms, glutes, quads, hamstrings, adductors, calves) with fibre texture.
+- The exercise's **main muscle** is lit in solid gold with a soft glow; **supporting muscles** are lit in muted gold.
+- Small thumbnails zoom to the upper or lower body and show the view (front or back) where the main muscle is.
 - The user can replace any image with an uploaded photo.
 
 ### 3.3 Adding and editing

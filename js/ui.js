@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { getState, subscribe, allExercises, getExercise, createExercise } from './store.js';
 import { figureSVG } from './figure.js';
+import { poseSVG } from './pose.js';
 import { GROUPS, EQUIPMENT, PATTERNS, MUSCLES } from './data/exercises.js';
 
 export { html, useState, useEffect, useMemo, useRef };
@@ -72,8 +73,15 @@ export function TopBar({ title, back, right }) {
 export function ExImage({ ex, cls = 'thumb' }) {
   if (!ex) return html`<div class=${cls}></div>`;
   if (ex.image) return html`<div class=${cls}><img src=${ex.image} alt=${ex.name} /></div>`;
-  const svg = figureSVG(ex, { title: ex.name });
-  return html`<div class=${cls} dangerouslySetInnerHTML=${{ __html: svg }} />`;
+  if (cls.includes('lg')) {
+    // Exercise page: the figure performing the movement, then the front/back muscle chart.
+    return html`<div class="ex-visual">
+      <div class=${cls} dangerouslySetInnerHTML=${{ __html: poseSVG(ex, { zoom: true, title: ex.name }) }} />
+      <div class="anat" dangerouslySetInnerHTML=${{ __html: figureSVG(ex, { view: 'both', title: 'Muscles worked' }) }} />
+      <div class="anat-key"><span><i class="k1"></i>Main muscle</span><span><i class="k2"></i>Also worked</span></div>
+    </div>`;
+  }
+  return html`<div class=${cls} dangerouslySetInnerHTML=${{ __html: poseSVG(ex, { zoom: true, title: ex.name }) }} />`;
 }
 
 // ------------------------------------------------------------ sheet (modal)
