@@ -41,10 +41,9 @@ It is modelled on Hevy, with these differences:
 - Each exercise has an image, a short description and notes.
 
 ### 3.2 Images
-- **Exercise picture:** an original solid silhouette of a muscular figure performing the movement, seen at a three-quarter angle, with fine cut-lines showing the muscles and the equipment drawn in perspective (barbell with plates, dumbbells, bench, cables). Black on an ivory card.
-- **Muscle chart:** an anatomical front-and-back figure built from individual muscles. **Primary muscle in gold, secondary in orange, other muscles that still work in red**, with a key.
-- Thumbnails use the exercise picture, zoomed to the figure.
-- The user can replace any exercise picture with an uploaded photo or licensed illustration.
+- Every exercise shows an anatomical front-and-back muscle chart built from individual muscles. **Primary muscle in gold, secondary in faint gold, muscles used least in very faint gold**, with a key.
+- Thumbnails show the chart zoomed to the upper or lower body, from the side (front or back) where the main muscle is.
+- Pictures of the exercise being performed will come from purchased or commissioned illustrations later. Until then, the user can add a photo to any exercise (Edit → Upload photo), which replaces the chart thumbnail.
 
 ### 3.3 Adding and editing
 - Add a new exercise with name, image upload, muscle groups, equipment and notes.

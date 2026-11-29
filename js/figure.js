@@ -1,7 +1,7 @@
 // Exercise illustrations: an anatomical, muscular figure (front and back)
 // built from individual muscle shapes, with the muscles an exercise works
-// lit (SPEC 3.2): primary muscle gold, secondary orange, other muscles that
-// still work red. Returns an SVG string.
+// lit (SPEC 3.2): primary muscle gold, secondary faint gold, muscles used
+// least very faint gold. Returns an SVG string.
 //
 // Each view is drawn in a 100 x 220 box. Paths are written for the figure's
 // right side (viewer's left, x <= 50) and mirrored for the other side.
@@ -128,7 +128,7 @@ export function bestView(muscles = []) {
   return front > back ? 'front' : 'back';
 }
 
-const FILL = { primary: 'url(#ggm-gold)', secondary: 'url(#ggm-orange)', tertiary: 'url(#ggm-red)' };
+const FILL = { primary: 'url(#ggm-gold)', secondary: 'url(#ggm-faint)', tertiary: 'url(#ggm-vfaint)' };
 
 function drawView(view, lit, dx, uidp) {
   const v = view === 'front' ? FRONT : BACK;
@@ -167,8 +167,8 @@ export function figureSVG(exercise, { view = 'both', title = '' } = {}) {
   const id = 'ggm' + (n++).toString(36);
   const defs = `<defs>
     <linearGradient id="${id}-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd99"/><stop offset=".5" stop-color="#d4a74c"/><stop offset="1" stop-color="#9c7428"/></linearGradient>
-    <linearGradient id="${id}-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0a04b"/><stop offset="1" stop-color="#b8601c"/></linearGradient>
-    <linearGradient id="${id}-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4523f"/><stop offset="1" stop-color="#8e2a1e"/></linearGradient>
+    <linearGradient id="${id}-faint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c8551"/><stop offset="1" stop-color="#6e5a30"/></linearGradient>
+    <linearGradient id="${id}-vfaint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5f5640"/><stop offset="1" stop-color="#4a4230"/></linearGradient>
     <filter id="${id}-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
   </defs>`;
   const t = title ? `<title>${String(title).replace(/[&<>"]/g, '')}</title>` : '';
