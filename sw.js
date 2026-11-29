@@ -1,6 +1,6 @@
 // Offline support. Network first (always the latest version when online),
 // falling back to the saved copy when there's no signal.
-const CACHE = 'gg-v9';
+const CACHE = 'gg-v10';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/sync.js', 'js/config.js', 'js/figure.js', 'js/pose.js', 'js/vendor/preact-htm.js',

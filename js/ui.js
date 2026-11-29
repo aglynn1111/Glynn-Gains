@@ -78,7 +78,7 @@ export function ExImage({ ex, cls = 'thumb' }) {
     return html`<div class="ex-visual">
       <div class=${cls} dangerouslySetInnerHTML=${{ __html: poseSVG(ex, { zoom: true, title: ex.name }) }} />
       <div class="anat" dangerouslySetInnerHTML=${{ __html: figureSVG(ex, { view: 'both', title: 'Muscles worked' }) }} />
-      <div class="anat-key"><span><i class="k1"></i>Main muscle</span><span><i class="k2"></i>Also worked</span></div>
+      <div class="anat-key"><span><i class="k1"></i>Primary</span><span><i class="k2"></i>Secondary</span><span><i class="k3"></i>Also used</span></div>
     </div>`;
   }
   return html`<div class=${cls} dangerouslySetInnerHTML=${{ __html: poseSVG(ex, { zoom: true, title: ex.name }) }} />`;

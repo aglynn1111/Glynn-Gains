@@ -1,6 +1,7 @@
-// Exercise poses: a muscular side-view figure performing the movement, built
-// from muscle shapes placed along each bone, with worked muscles lit gold.
+// Exercise poses: the anatomy-chart figure, cut into body parts and moved
+// into each exercise position, seen from a three-quarter angle.
 
+import { FRONT, BACK, MAP, bestView } from './figure.js';
 
 const F = 186; // floor
 
@@ -119,7 +120,7 @@ function equipmentLoad(p, eq, E, E2) {
   }
   const lp = loadPoint(p);
   if (BAR_EQ.has(eq)) {
-    s += `<circle cx="${f1(lp[0])}" cy="${f1(lp[1])}" r="17" fill="${E}" stroke="var(--fig-bg)" stroke-width="2"/><circle cx="${f1(lp[0])}" cy="${f1(lp[1])}" r="3" fill="var(--fig-bg)"/>`;
+    s += `<circle cx="${f1(lp[0])}" cy="${f1(lp[1])}" r="12.5" fill="${E}" stroke="var(--fig-bg)" stroke-width="2"/><circle cx="${f1(lp[0])}" cy="${f1(lp[1])}" r="3" fill="var(--fig-bg)"/>`;
   } else if (eq === 'dumbbell') {
     s += `<rect x="${f1(lp[0] - 9)}" y="${f1(lp[1] - 6)}" width="18" height="12" rx="4" fill="${E}" stroke="var(--fig-bg)" stroke-width="1.5"/>`;
   } else if (eq === 'kettlebell') {
@@ -137,156 +138,221 @@ function benchLegs([a, b], c) {
   return limb([a[0] + 6, lo], [a[0] + 6, F], 4, c) + limb([b[0] - 6, lo], [b[0] - 6, F], 4, c);
 }
 
-// ------------------------------------------------------------ muscle shapes
-// Shapes are drawn in a bone's local frame: u runs 0 → 1 along the bone,
-// v is in pixels across it (+v = front of the body). Each group is placed
-// with an SVG matrix, so the muscles bend with the pose.
-const SEGMENTS = {
-  torso: {
-    base: 'M0 -12 C.2 -11 .35 -10 .45 -11.5 C.7 -15.5 .95 -15.5 1.05 -9 L1.06 9 C.95 15.5 .8 16 .66 12.4 C.5 11 .25 11 0 12.6 Z',
-    muscles: [
-      ['pecUpper', 'M.99 3.6 C.96 11 .91 15 .85 15.8 L.85 3.4 Z'],
-      ['pecLower', 'M.85 3.4 L.85 15.8 C.78 16.3 .7 14.6 .66 12.2 L.68 3 Z'],
-      ['abs', 'M.6 6 L.665 6.3 L.665 11.8 L.6 11.4 Z M.49 6 L.585 6 L.585 11.3 L.49 11 Z M.37 6 L.475 6 L.475 11 L.37 10.9 Z M.12 6 L.355 6 L.355 10.9 Q.2 11.3 .12 11.6 Z'],
-      ['obl', 'M.64 .6 L.64 5.2 L.12 5.2 Q.06 3 .08 .6 Z'],
-      ['lats', 'M.9 -3.6 C.8 -15.4 .6 -15.2 .45 -11.4 L.42 -2.8 Z'],
-      ['upBack', 'M1.05 -2 L1.05 -9 C.99 -14.2 .93 -15.6 .9 -15 L.9 -3.6 Z'],
-      ['lowBack', 'M.42 -2.8 L.45 -11.4 C.3 -10.4 .15 -11 0 -12 L0 -2.8 Z'],
-    ],
-    fibres: 'M.95 5.4 L.74 13.4 M.9 4.4 L.7 9.8 M.84 -4.6 L.55 -12.6 M.76 -4 L.5 -9.6 M.3 -3.8 L.3 -10.4',
+// ------------------------------------------------------------ 3/4 figure
+// The side-view poses above give each joint's forward (x) and vertical (y)
+// position. Each joint also gets a sideways offset (near or far side of the
+// body), and the figure is viewed from a three-quarter angle. The smooth
+// muscle shapes from the anatomy chart are then mapped onto each posed bone.
+
+const PHI = 0.85;                               // camera turn from side view (radians)
+const COS = Math.cos(PHI), SIN = Math.sin(PHI);
+const K = 0.72;                                 // chart units -> pose units
+const SIDE = { sh: 13, el: 15, ha: 15, hip: 7, kn: 7.5, ft: 8 };
+const LATERAL_POSES = new Set(['lateral', 'cablelateral', 'reardelt', 'fly', 'cablefly']);
+
+// Chart body parts: rest bone (start, end) in chart coordinates, the muscles
+// that ride on it, and extra base shapes (hands, knees, feet, head).
+const PARTS = {
+  front: {
+    torso: { bone: [[50, 113], [50, 40]], ids: ['trapsF', 'pecUpper', 'pecLower', 'serratus', 'obliques', 'abs1', 'abs2', 'abs3', 'abs4'], both: true,
+      extra: '<ellipse cx="50" cy="18" rx="8.6" ry="11.6"/><path d="M44 27 L56 27 L57.4 40 L42.6 40 Z"/><path d="M41 104 Q50 118 59 104 L58 122 Q50 128 42 122 Z"/>' },
+    arm: { bone: [[25, 46], [20.5, 91]], ids: ['tricepsF', 'biceps', 'deltSideF', 'deltFront'] },
+    fore: { bone: [[20, 92], [15.6, 124.5]], ids: ['forearmF'], extra: '<ellipse cx="16.4" cy="130.4" rx="3.6" ry="6.4"/>' },
+    thigh: { bone: [[39, 113], [41.4, 159]], ids: ['tfl', 'adductors', 'vastusLat', 'rectusFem', 'vastusMed'] },
+    shin: { bone: [[41.4, 161], [41, 201]], ids: ['calfOuterF', 'tibialis', 'calfInnerF'], extra: '<ellipse cx="41.4" cy="160.6" rx="5.2" ry="4.4"/><path d="M38 201 L44.6 201 L46 212 L34.8 212 Q34.8 205.6 38 201 Z"/>' },
   },
-  arm: {
-    base: 'M-.05 -8 C.3 -9 .7 -7 1.02 -5 L1.02 5 C.7 7 .3 8.6 -.05 8 Z',
-    muscles: [
-      ['tri', 'M.24 -.4 C.44 -10 .85 -8.2 .98 -.6 Z'],
-      ['bi', 'M.28 .4 C.45 9.4 .83 8.2 .97 .6 Z'],
-      ['deltR', 'M-.13 -8.6 C.1 -10.8 .36 -6.2 .43 0 L-.19 0 C-.19 -4 -.17 -6 -.13 -8.6 Z'],
-      ['deltF', 'M-.13 8.6 C.1 10.8 .36 6.2 .43 0 L-.19 0 C-.19 4 -.17 6 -.13 8.6 Z'],
-    ],
-    fibres: 'M.45 4 L.85 3.4 M.45 -4.6 L.85 -3.8',
-  },
-  fore: {
-    base: 'M-.04 -5.6 C.3 -7 .7 -4 1 -3 L1 3 C.7 4 .3 7 -.04 5.6 Z',
-    muscles: [['fore', 'M0 -5.3 C.32 -6.8 .58 -4 .68 0 C.58 4 .32 6.8 0 5.3 Z']],
-    fibres: 'M.1 0 L.62 -.4',
-  },
-  thigh: {
-    base: 'M-.06 -12 C.3 -12.8 .7 -9 1.02 -6.6 L1.02 6.6 C.7 10.2 .3 12.6 -.06 11.2 Z',
-    muscles: [
-      ['quad', 'M.04 1 C.25 13.2 .75 11.6 .98 5.6 L.98 .6 Z'],
-      ['ham', 'M.12 -1 C.3 -12.6 .8 -10.2 .98 -5.2 L.98 -.6 Z'],
-      ['add', 'M.08 -.8 L.7 -.6 L.7 .6 L.08 .8 Z'],
-      ['glute', 'M-.13 -3 C-.22 -15.6 .18 -17.4 .3 -10.4 C.3 -6.4 .2 -3 .05 -1 Z'],
-      ['abd', 'M-.06 1 C-.02 6.6 .12 6.4 .2 1.4 Z'],
-    ],
-    fibres: 'M.2 6 L.9 4.6 M.35 10 L.86 6.4 M.3 -6.6 L.9 -4.4 M.74 1.4 C.86 7 .95 6 .97 3',
-  },
-  shin: {
-    base: 'M-.04 -7 C.25 -9.2 .6 -6 1 -3 L1 3 C.6 4 .25 6 -.04 6 Z',
-    muscles: [
-      ['calf', 'M.04 -1 C.15 -10.4 .5 -8.8 .68 -1.4 Z'],
-      ['tib', 'M.05 1 C.25 5.6 .6 4.2 .86 1.6 L.86 .6 L.05 .6 Z'],
-    ],
-    fibres: 'M.16 -4 L.56 -3',
+  back: {
+    torso: { bone: [[50, 113], [50, 40]], ids: ['trapsB', 'infraspinatus', 'lats', 'erectors', 'gluteMed', 'glutes'], both: true,
+      extra: '<ellipse cx="50" cy="18" rx="8.6" ry="11.6"/><path d="M44 27 L56 27 L57.4 33 L42.6 33 Z"/>' },
+    arm: { bone: [[25, 46], [20.5, 91]], ids: ['tricepsB', 'deltSideB', 'deltRear'] },
+    fore: { bone: [[20, 92], [15.6, 124.5]], ids: ['forearmB'], extra: '<ellipse cx="16.4" cy="130.4" rx="3.6" ry="6.4"/>' },
+    thigh: { bone: [[39, 113], [41.4, 159]], ids: ['hamOuter', 'hamInner'] },
+    shin: { bone: [[41.4, 161], [41, 201]], ids: ['gastroOuter', 'gastroInner'], extra: '<ellipse cx="41.6" cy="160.8" rx="5.2" ry="4.2"/><path d="M39.6 188 Q42 192 43.2 200 L45.4 201 L46 212 L34.8 212 Q34.8 205.6 38 201 Q39 194 39.6 188 Z"/>' },
   },
 };
 
-// Which pose shapes light up for each tracked muscle.
-const POSE_MAP = {
-  chest: ['pecUpper', 'pecLower'], 'upper chest': ['pecUpper'], 'front delts': ['deltF'], 'side delts': ['deltF', 'deltR'],
-  'rear delts': ['deltR'], triceps: ['tri'], biceps: ['bi'], forearms: ['fore'], lats: ['lats'], 'upper back': ['upBack'],
-  traps: ['upBack'], 'lower back': ['lowBack'], abs: ['abs'], obliques: ['obl'], quads: ['quad'], hamstrings: ['ham'],
-  glutes: ['glute'], adductors: ['add'], abductors: ['abd'], calves: ['calf', 'tib'],
-};
+const pathsById = (view) => Object.fromEntries((view === 'front' ? FRONT : BACK).muscles.map(([id, d]) => [id, d]));
+const fibresOf = (view) => (view === 'front' ? FRONT : BACK).fibres;
 
-function litShapes(muscles = []) {
+function intensities(muscles = []) {
   const out = {};
   muscles.forEach((m, i) => {
-    for (const id of POSE_MAP[m] || []) if (out[id] !== 'p') out[id] = i === 0 ? 'p' : 's';
+    for (const id of MAP[m] || []) if (out[id] !== 'p') out[id] = i === 0 ? 'p' : 's';
   });
   return out;
 }
 
-// Thickness of each segment (a muscular build).
-const BULK = { torso: 1.22, arm: 1.16, fore: 1.08, thigh: 1.14, shin: 1.06 };
-
-/** Place a segment's shapes from joint a to joint b. */
-function segment(kind, a, b, face, lit, gid, far) {
-  const seg = SEGMENTS[kind];
-  const d = sub(b, a);
-  const isLimb = kind !== 'torso';
-  const u = unit(d);
-  const n = isLimb ? [u[1] * face, -u[0] * face] : [-u[1] * face, u[0] * face];
-  const k = BULK[kind];
-  const m = `matrix(${f1(d[0])} ${f1(d[1])} ${(n[0] * k).toFixed(3)} ${(n[1] * k).toFixed(3)} ${f1(a[0])} ${f1(a[1])})`;
-  let s = `<g transform="${m}">`;
-  s += `<path d="${seg.base}" fill="${far ? 'var(--pf-far)' : 'var(--pf-skin)'}"/>`;
-  for (const [id, path] of seg.muscles) {
-    const level = lit[id];
-    const fill = far ? (level ? `url(#${gid}-soft)` : 'var(--pf-far-mus)') : level === 'p' ? `url(#${gid}-gold)` : level === 's' ? `url(#${gid}-soft)` : 'var(--pf-mus)';
-    s += `<path d="${path}" fill="${fill}" stroke="var(--fig-bg)" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
-  }
-  if (!far) s += `<path d="${seg.fibres}" fill="none" stroke="#000" stroke-opacity="0.3" stroke-width="0.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
-  return s + '</g>';
-}
-
-function glowFor(p, lit, gid) {
-  // A soft gold glow behind the main muscle's segments.
-  const segs = [];
-  const has = (ids) => ids.some((id) => lit[id] === 'p');
-  if (has(['pecUpper', 'pecLower', 'abs', 'obl', 'lats', 'upBack', 'lowBack'])) segs.push([p.hip, p.sh, 30]);
-  if (has(['tri', 'bi', 'deltF', 'deltR'])) segs.push([p.sh, p.el, 16]);
-  if (has(['fore'])) segs.push([p.el, p.ha, 12]);
-  if (has(['quad', 'ham', 'glute', 'add', 'abd'])) segs.push([p.hip, p.kn, 24]);
-  if (has(['calf', 'tib'])) segs.push([p.kn, p.ft, 15]);
-  return segs.map(([a, b, w]) => limb(a, b, w, '#d4a74c')).join('');
-}
-
-/** Bounding square around the figure, for zoomed thumbnails. */
-function bbox(p) {
-  const pts = [p.head, p.sh, p.el, p.ha, p.hip, p.kn, p.ft, ...(p.far ? Object.values(p.far) : [])];
-  if (p.bench) pts.push(...p.bench);
-  if (p.barAt) pts.push(p.barAt);
-  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-  const x0 = Math.min(...xs) - 18, x1 = Math.max(...xs) + 18, y0 = Math.min(...ys) - 18, y1 = Math.max(...ys) + 12;
-  const size = Math.max(x1 - x0, y1 - y0);
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return `${f1(cx - size / 2)} ${f1(cy - size / 2)} ${f1(size)} ${f1(size)}`;
-}
-
-let gidN = 0;
-/** A muscular figure performing the exercise, worked muscles lit gold. */
-export function poseSVG(exercise, { zoom = false, title = '' } = {}) {
-  const p = POSES[exercise.pose] || POSES.stand;
-  const lit = litShapes(exercise.muscles);
-  const gid = 'gp' + (gidN++).toString(36);
-  const face = p.face || 1;
+/** 3D joints from a side-view pose. Returns { near: {...}, far: {...}, mid: {...} } as [x, y, lateral]. */
+function joints3d(name, p) {
   const far = p.far || {};
-  let s = `<defs>
-    <linearGradient id="${gid}-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd99"/><stop offset=".5" stop-color="#d4a74c"/><stop offset="1" stop-color="#9c7428"/></linearGradient>
-    <linearGradient id="${gid}-soft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7640"/><stop offset="1" stop-color="#5e4c26"/></linearGradient>
-    <filter id="${gid}-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
-  s += `<line x1="0" y1="${F + 1}" x2="200" y2="${F + 1}" stroke="var(--fig-eq2)" stroke-width="2"/>`;
-  s += equipment(p, '__frame__');
-  s += `<g filter="url(#${gid}-blur)" opacity="0.35">${glowFor(p, lit, gid)}</g>`;
-  // Far limbs (behind the body).
-  if (far.kn || far.ft) {
-    s += segment('thigh', p.hip, far.kn || p.kn, face, lit, gid, true) + segment('shin', far.kn || p.kn, far.ft || p.ft, face, lit, gid, true);
+  const lat = LATERAL_POSES.has(name);
+  const side = (sgn, key, pt) => {
+    let [x, y] = pt;
+    let X = sgn * SIDE[key];
+    if (lat && (key === 'el' || key === 'ha')) {
+      // Arms move out to the side rather than forwards.
+      X = sgn * (SIDE.sh + Math.abs(x - p.sh[0]) * 0.95);
+      x = p.sh[0] + (x - p.sh[0]) * 0.25;
+    }
+    return [x, y, X];
+  };
+  const make = (sgn, src) => ({
+    sh: side(sgn, 'sh', p.sh), el: side(sgn, 'el', src.el || p.el), ha: side(sgn, 'ha', src.ha || p.ha),
+    hip: side(sgn, 'hip', p.hip), kn: side(sgn, 'kn', src.kn || p.kn), ft: side(sgn, 'ft', src.ft || p.ft),
+  });
+  return { near: make(1, {}), far: make(-1, far) };
+}
+
+/** Project a 3D joint to the screen. back: camera behind the figure. */
+function projector(cx, back) {
+  const s = back ? -1 : 1;
+  return ([x, y, X]) => [cx + (x - cx) * COS - s * X * SIN, y];
+}
+const depthOf = ([x, , X], cx, back) => (back ? -1 : 1) * X * COS + (x - cx) * SIN * (back ? -1 : 1);
+
+/** SVG matrix mapping a chart rest bone onto a posed bone. */
+function boneMatrix([A0, B0], A1, B1, width) {
+  const d0 = sub(B0, A0), L0 = len(d0), u0 = [d0[0] / L0, d0[1] / L0], n0 = [-u0[1], u0[0]];
+  const d1 = sub(B1, A1), L1 = len(d1), u1 = [d1[0] / L1, d1[1] / L1], n1 = [-u1[1], u1[0]];
+  const c1 = [d1[0] / L0, d1[1] / L0], c2 = [n1[0] * width, n1[1] * width];
+  const a = c1[0] * u0[0] + c2[0] * n0[0], c = c1[0] * u0[1] + c2[0] * n0[1];
+  const b = c1[1] * u0[0] + c2[1] * n0[0], dd = c1[1] * u0[1] + c2[1] * n0[1];
+  const e = A1[0] - (a * A0[0] + c * A0[1]), f = A1[1] - (b * A0[0] + dd * A0[1]);
+  return `matrix(${[a, b, c, dd, e, f].map((v) => v.toFixed(3)).join(' ')})`;
+}
+
+// Drawing styles for the exercise picture.
+export const STYLES = {
+  solid: { bg: '#ebe5d8', ink: '#141414', cut: '#ebe5d8', far: '#3a3936', cutW: 0.9 },
+  line: { bg: '#0f0f0f', ink: '#0f0f0f', cut: '#e7e0d0', far: '#9a9384', cutW: 1.15 },
+};
+
+function partSVG(view, kind, mirror, A1, B1, width, st, isFar) {
+  const part = PARTS[view][kind];
+  const paths = pathsById(view);
+  const bone = mirror ? part.bone.map(([x, y]) => [100 - x, y]) : part.bone;
+  const flip = (x) => (mirror ? `<g transform="translate(100 0) scale(-1 1)">${x}</g>` : x);
+  const one = (inner) => (part.both ? inner + `<g transform="translate(100 0) scale(-1 1)">${inner}</g>` : flip(inner));
+  const shapes = part.ids.map((id) => paths[id]).filter(Boolean).map((d) => `<path d="${d}"/>`).join('');
+  const solid = st === STYLES.solid;
+  const fill = solid ? (isFar ? st.far : st.ink) : st.ink;
+  const stroke = solid ? st.cut : isFar ? st.far : st.cut;
+  const m = boneMatrix(bone, A1, B1, width);
+  // Outer outline first (thicker), then the muscles with their cut-lines.
+  return `<g transform="${m}">
+    <g fill="${fill}" stroke="${solid ? fill : stroke}" stroke-width="${solid ? 1.6 : 2.2}" vector-effect="non-scaling-stroke" stroke-linejoin="round">${one(shapes + (part.extra || ''))}</g>
+    <g fill="${fill}" stroke="${stroke}" stroke-width="${st.cutW}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round">${one(shapes)}</g>
+  </g>`;
+}
+
+// ------------------------------------------------------------ 3D equipment
+function equipment3d(p, eq, J, P, cx, st, phase) {
+  const solid = st === STYLES.solid;
+  const fillA = solid ? st.ink : st.bg, line = solid ? st.cut : st.cut;
+  const sw = solid ? 0.9 : 1.15;
+  const poly = (pts, extra = '') => `<polygon points="${pts.map((q) => q.map(f1).join(',')).join(' ')}" fill="${fillA}" stroke="${solid ? st.ink : line}" stroke-width="${solid ? 0.6 : sw}" stroke-linejoin="round" ${extra}/>`;
+  const seg = (a, b, w) => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${solid ? st.ink : line}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const at = (pt, X) => P([pt[0], pt[1], X]);
+  let s = '';
+  if (phase === 'frame') {
+    const slab = ([a, b], half = 11, thick = 4.5) => {
+      const top = [at(a, -half), at(b, -half), at(b, half), at(a, half)];
+      const front = [at(a, half), at(b, half), [at(b, half)[0], at(b, half)[1] + thick], [at(a, half)[0], at(a, half)[1] + thick]];
+      let legs = '';
+      const lo = Math.max(a[1], b[1]) + thick;
+      for (const end of [a, b]) for (const X of [-half + 3, half - 3]) {
+        const q = at([end[0] + (end === a ? 5 : -5), lo], X);
+        legs += seg(q, [q[0], F], 3);
+      }
+      return legs + poly(top) + poly(front);
+    };
+    if (p.bench) s += slab(p.bench);
+    if (p.seat) s += slab(p.seat, 10);
+    if (p.back) s += slab(p.back, 9, 3.5);
+    if (p.bars) s += seg(at(p.bars[0], 16), at(p.bars[1], 16), 3) + seg(at(p.bars[0], -16), at(p.bars[1], -16), 3);
+    if (p.bar) {
+      const hx = (J.near.ha[0] + J.far.ha[0]) / 2;
+      const l = at([hx, p.bar], -40), r = at([hx, p.bar], 40);
+      s += seg(l, r, 3.4) + seg(l, [l[0], l[1] - 18], 3) + seg(r, [r[0], r[1] - 18], 3);
+    }
+    if (p.pad) { const q = at(p.pad, 0); s += `<ellipse cx="${f1(q[0])}" cy="${f1(q[1])}" rx="8" ry="6" fill="${fillA}" stroke="${solid ? st.ink : line}" stroke-width="${sw}"/>`; }
+    if (p.sled) s += poly([at([p.sled[0], p.sled[1] - 22], -14), at([p.sled[0], p.sled[1] - 22], 14), at([p.sled[0], p.sled[1] + 22], 14), at([p.sled[0], p.sled[1] + 22], -14)]);
+    return s;
   }
-  if (far.el || far.ha) s += segment('arm', p.sh, far.el || p.el, face, lit, gid, true) + segment('fore', far.el || p.el, far.ha || p.ha, face, lit, gid, true);
-  // Feet, neck, head.
-  const ftDir = face;
-  s += limb(p.ft, [p.ft[0] + 13 * ftDir, p.ft[1] + (p.heel ? 2 : 1)], 7, 'var(--pf-skin)');
-  s += limb(p.sh, [p.head[0], p.head[1] + 6], 12, 'var(--pf-skin)');
-  s += `<circle cx="${p.head[0]}" cy="${p.head[1]}" r="10.5" fill="var(--pf-skin)"/>`;
-  // Body: legs, torso, near arm.
-  s += segment('thigh', p.hip, p.kn, face, lit, gid) + segment('shin', p.kn, p.ft, face, lit, gid);
-  s += segment('torso', p.hip, p.sh, face, lit, gid);
-  s += segment('arm', p.sh, p.el, face, lit, gid) + segment('fore', p.el, p.ha, face, lit, gid);
-  const hd = unit(sub(p.ha, p.el));
-  s += `<circle cx="${f1(p.ha[0] + hd[0] * 3)}" cy="${f1(p.ha[1] + hd[1] * 3)}" r="4.4" fill="var(--pf-skin)"/>`;
-  s += equipment(p, exercise.equipment);
+  // Loads: phase 'back' draws the far side (behind the body), 'front' the near side.
+  const sideOk = (X) => (phase === 'back' ? X <= 0 : X > 0);
+  const plate = (c, X, R) => {
+    const q = at(c, X);
+    const rx = R * COS, ring = (k) => `<ellipse cx="${f1(q[0])}" cy="${f1(q[1])}" rx="${f1(rx * k)}" ry="${f1(R * k)}" fill="none" stroke="${line}" stroke-width="${solid ? 0.8 : 1}"/>`;
+    return `<ellipse cx="${f1(q[0])}" cy="${f1(q[1])}" rx="${f1(rx)}" ry="${f1(R)}" fill="${fillA}" stroke="${solid ? st.ink : line}" stroke-width="${sw}"/>` + ring(0.72) + ring(0.18);
+  };
+  const BAR = new Set(['barbell', 'ez bar', 'trap bar', 'safety squat bar', 'swiss bar', 'cambered bar', 'smith machine']);
+  if (BAR.has(eq) && (p.barAt || p.load === 'hands' || ['curl', 'uprightrow', 'shrug', 'frontraise'].includes(p.__name))) {
+    const c = p.barAt || [(J.near.ha[0] + J.far.ha[0]) / 2, (J.near.ha[1] + J.far.ha[1]) / 2];
+    const sgn = phase === 'back' ? -1 : 1;
+    s += seg(at(c, 0), at(c, sgn * 52), 2.6);
+    for (const [X, R] of [[34, 15], [38, 15], [42, 11]]) s += plate(c, sgn * X, R);
+    s += seg(at(c, sgn * 44), at(c, sgn * 52), 3.6);
+  } else if (eq === 'dumbbell' || eq === 'kettlebell') {
+    for (const side of ['far', 'near']) {
+      const h = J[side].ha;
+      if (!sideOk(h[2])) continue;
+      if (eq === 'kettlebell') { const q = at(h, h[2]); s += `<circle cx="${f1(q[0])}" cy="${f1(q[1] + 8)}" r="8" fill="${fillA}" stroke="${line}" stroke-width="${sw}"/>`; continue; }
+      s += seg(at(h, h[2] - 7), at(h, h[2] + 7), 3);
+      s += plate(h, h[2] - 7, 6.5) + plate(h, h[2] + 7, 6.5);
+    }
+  } else if ((eq === 'cable' || p.anchor) && phase === 'front') {
+    const a = p.anchor || [180, 20];
+    const h = J.near.ha, q = at(h, h[2]), aa = at(a, 0);
+    s += `<line x1="${f1(q[0])}" y1="${f1(q[1])}" x2="${f1(aa[0])}" y2="${f1(aa[1])}" stroke="${line}" stroke-width="1.2"/><circle cx="${f1(aa[0])}" cy="${f1(aa[1])}" r="5" fill="${fillA}" stroke="${line}" stroke-width="${sw}"/>`;
+  }
+  return s;
+}
+
+/** The muscular figure performing the exercise, in the chosen drawing style. */
+export function poseSVG(exercise, { zoom = false, title = '', style = 'solid' } = {}) {
+  const st = STYLES[style] || STYLES.solid;
+  const name = exercise.pose in POSES ? exercise.pose : 'stand';
+  const p = { ...POSES[name], __name: name };
+  const view = bestView(exercise.muscles || []);
+  const back = view === 'back';
+  const cx = p.hip[0];
+  const P = projector(cx, back);
+  const J = joints3d(name, p);
+  const proj = (side) => Object.fromEntries(Object.entries(J[side]).map(([k, v]) => [k, P(v)]));
+  const near = proj('near'), far = proj('far');
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const hipM = mid(near.hip, far.hip), shM = mid(near.sh, far.sh);
+  const torsoTop = [shM[0] + (shM[0] - hipM[0]) * 0.02, shM[1] + (shM[1] - hipM[1]) * 0.02];
+  const torsoWidth = K * 0.95, limbW = K * 1.22;
+  const list = [];
+  const addLimbs = (side, pts, mirror) => {
+    const dz = (k) => depthOf(J[side][k], cx, back);
+    const isFar = side === 'far', o = isFar ? -1 : 1;
+    list.push({ z: (dz('hip') + dz('kn')) / 2 + 0.1 * o, svg: partSVG(view, 'thigh', mirror, pts.hip, pts.kn, limbW * 0.92, st, isFar) });
+    list.push({ z: (dz('kn') + dz('ft')) / 2 + 0.1 * o, svg: partSVG(view, 'shin', mirror, pts.kn, pts.ft, limbW * 0.9, st, isFar) });
+    list.push({ z: (dz('sh') + dz('el')) / 2 + 2 * o, svg: partSVG(view, 'arm', mirror, pts.sh, pts.el, limbW * 1.08, st, isFar) });
+    list.push({ z: (dz('el') + dz('ha')) / 2 + 2.1 * o, svg: partSVG(view, 'fore', mirror, pts.el, pts.ha, limbW, st, isFar) });
+  };
+  addLimbs('far', far, true);
+  addLimbs('near', near, false);
+  list.push({ z: 0, svg: partSVG(view, 'torso', false, hipM, torsoTop, torsoWidth, st, false) });
+  list.sort((a, b) => a.z - b.z);
+
+  let s = '';
+  s += equipment3d(p, exercise.equipment, J, P, cx, st, 'frame');
+  s += equipment3d(p, exercise.equipment, J, P, cx, st, 'back');
+  s += list.map((x) => x.svg).join('');
+  s += equipment3d(p, exercise.equipment, J, P, cx, st, 'front');
   const t = title ? `<title>${String(title).replace(/[&<>"]/g, '')}</title>` : '';
-  const vb = zoom ? bbox(p) : '0 0 200 200';
-  return `<svg class="fig" viewBox="${vb}" role="img" xmlns="http://www.w3.org/2000/svg" style="--pf-skin:#3a362f;--pf-mus:#4e473c;--pf-far:#211f1b;--pf-far-mus:#2c2924">${t}${s}</svg>`;
+  let vb = [0, 0, 200, 200];
+  if (zoom) {
+    const pts = [...Object.values(near), ...Object.values(far)];
+    if (p.bench) pts.push(...p.bench.map((q) => P([q[0], q[1], 0])));
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    const x0 = Math.min(...xs) - 20, x1 = Math.max(...xs) + 20, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + 12;
+    const size = Math.max(x1 - x0, y1 - y0);
+    vb = [(x0 + x1) / 2 - size / 2, (y0 + y1) / 2 - size / 2, size, size];
+  }
+  return `<svg class="fig" viewBox="${vb.map(f1).join(' ')}" role="img" xmlns="http://www.w3.org/2000/svg">${t}<rect x="${f1(vb[0] - 5)}" y="${f1(vb[1] - 5)}" width="${f1(vb[2] + 10)}" height="${f1(vb[3] + 10)}" fill="${st.bg}"/>${s}</svg>`;
 }

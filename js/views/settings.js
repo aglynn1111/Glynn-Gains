@@ -71,6 +71,6 @@ export function Settings() {
           } catch (err) { alert('Could not import: ' + err.message); }
         }} /></label>
       </div></div>
-    <p class="muted" style="text-align:center">Glynn Gains · app version 9</p>
+    <p class="muted" style="text-align:center">Glynn Gains · app version 10</p>
   </div>`;
 }

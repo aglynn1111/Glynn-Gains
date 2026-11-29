@@ -224,4 +224,5 @@ h1,h2,h3,.ex-name,.kpi b,.target,.next-line{font-variant-numeric:lining-nums}
 .anat-key { display: flex; gap: 16px; font-size: 11px; color: var(--muted); letter-spacing: .5px; }
 .anat-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .anat-key .k1 { background: linear-gradient(135deg, #f6dd99, #d4a74c 50%, #9c7428); }
-.anat-key .k2 { background: linear-gradient(135deg, #8f7640, #5e4c26); }
+.anat-key .k2 { background: linear-gradient(135deg, #f0a04b, #b8601c); }
+.anat-key .k3 { background: linear-gradient(135deg, #d4523f, #8e2a1e); }

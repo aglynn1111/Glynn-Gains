@@ -1,7 +1,7 @@
 // Exercise illustrations: an anatomical, muscular figure (front and back)
 // built from individual muscle shapes, with the muscles an exercise works
-// lit in gold (SPEC 3.2). The main muscle is solid gold; supporting muscles
-// are soft gold. Returns an SVG string.
+// lit (SPEC 3.2): primary muscle gold, secondary orange, other muscles that
+// still work red. Returns an SVG string.
 //
 // Each view is drawn in a 100 x 220 box. Paths are written for the figure's
 // right side (viewer's left, x <= 50) and mirrored for the other side.
@@ -9,7 +9,7 @@
 const MIRROR = 'translate(100 0) scale(-1 1)';
 
 // ------------------------------------------------------------------ FRONT
-const FRONT = {
+export const FRONT = {
   // Muscles: [id, path, mirrored?]
   muscles: [
     ['trapsF', 'M44 33 Q38 37.5 29 40.6 L36.5 42.4 Q41.5 40.6 44.6 38.6 Z'],
@@ -49,7 +49,7 @@ const FRONT = {
 };
 
 // ------------------------------------------------------------------- BACK
-const BACK = {
+export const BACK = {
   muscles: [
     ['trapsB', 'M44.4 29.6 Q38 36.4 29 40.8 Q36.4 46.2 42.4 57.6 L49.6 79 L49.6 29.6 Z'],
     ['deltSideB', 'M29 40.8 Q20.6 41.8 19.2 51.8 Q18.9 59.6 21.6 65.6 Q21.6 55 24.6 48 Q26.6 43.8 29 40.8 Z'],
@@ -77,7 +77,7 @@ const BACK = {
 };
 
 // Which shapes light up for each tracked muscle.
-const MAP = {
+export const MAP = {
   chest: ['pecUpper', 'pecLower'],
   'upper chest': ['pecUpper'],
   'front delts': ['deltFront'],
@@ -105,11 +105,10 @@ const FRONT_IDS = new Set(FRONT.muscles.map((m) => m[0]));
 /** Shape id -> 'primary' | 'secondary' for an exercise's muscle list. */
 function intensities(muscles = []) {
   const out = {};
+  const rank = { primary: 3, secondary: 2, tertiary: 1 };
   muscles.forEach((m, i) => {
-    for (const id of MAP[m] || []) {
-      const level = i === 0 ? 'primary' : 'secondary';
-      if (out[id] !== 'primary') out[id] = level;
-    }
+    const level = i === 0 ? 'primary' : i === 1 ? 'secondary' : 'tertiary';
+    for (const id of MAP[m] || []) if (!out[id] || rank[level] > rank[out[id]]) out[id] = level;
   });
   return out;
 }
@@ -129,7 +128,7 @@ export function bestView(muscles = []) {
   return front > back ? 'front' : 'back';
 }
 
-const FILL = { primary: 'url(#ggm-gold)', secondary: 'url(#ggm-soft)' };
+const FILL = { primary: 'url(#ggm-gold)', secondary: 'url(#ggm-orange)', tertiary: 'url(#ggm-red)' };
 
 function drawView(view, lit, dx, uidp) {
   const v = view === 'front' ? FRONT : BACK;
@@ -168,7 +167,8 @@ export function figureSVG(exercise, { view = 'both', title = '' } = {}) {
   const id = 'ggm' + (n++).toString(36);
   const defs = `<defs>
     <linearGradient id="${id}-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd99"/><stop offset=".5" stop-color="#d4a74c"/><stop offset="1" stop-color="#9c7428"/></linearGradient>
-    <linearGradient id="${id}-soft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7640"/><stop offset="1" stop-color="#5e4c26"/></linearGradient>
+    <linearGradient id="${id}-orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0a04b"/><stop offset="1" stop-color="#b8601c"/></linearGradient>
+    <linearGradient id="${id}-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4523f"/><stop offset="1" stop-color="#8e2a1e"/></linearGradient>
     <filter id="${id}-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
   </defs>`;
   const t = title ? `<title>${String(title).replace(/[&<>"]/g, '')}</title>` : '';

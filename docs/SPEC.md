@@ -41,11 +41,10 @@ It is modelled on Hevy, with these differences:
 - Each exercise has an image, a short description and notes.
 
 ### 3.2 Images
-- Every exercise has an original illustration of a **muscular figure performing the movement** (lying on the bench, hinged over a row, under the bar in a squat, and so on), built from individual muscle shapes along each limb. The worked muscles are lit on the figure.
-- The exercise page also shows an anatomical chart: a muscular figure, front and back, built from the individual muscles (pecs, delts, lats, traps, abs, obliques, biceps, triceps, forearms, glutes, quads, hamstrings, adductors, calves) with fibre texture.
-- The exercise's **main muscle** is lit in solid gold with a soft glow; **supporting muscles** are lit in muted gold.
-- Small thumbnails zoom to the upper or lower body and show the view (front or back) where the main muscle is.
-- The user can replace any image with an uploaded photo.
+- **Exercise picture:** an original solid silhouette of a muscular figure performing the movement, seen at a three-quarter angle, with fine cut-lines showing the muscles and the equipment drawn in perspective (barbell with plates, dumbbells, bench, cables). Black on an ivory card.
+- **Muscle chart:** an anatomical front-and-back figure built from individual muscles. **Primary muscle in gold, secondary in orange, other muscles that still work in red**, with a key.
+- Thumbnails use the exercise picture, zoomed to the figure.
+- The user can replace any exercise picture with an uploaded photo or licensed illustration.
 
 ### 3.3 Adding and editing
 - Add a new exercise with name, image upload, muscle groups, equipment and notes.
